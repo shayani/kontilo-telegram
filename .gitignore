@@ -1,0 +1,33 @@
+# ── Android / Gradle ──────────────────────────
+.gradle/
+build/
+app/build/
+*.iml
+.idea/
+.local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# ── Kotlin / Compose ──────────────────────────
+*.kotlin_module
+
+# ── OS ────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Docker / Build ────────────────────────────
+.gradle-cache/
+
+# ── Outputs ──────────────────────────────────
+apk-output/
+
+# ── Secrets (NUNCA subir) ─────────────────────
+keystore/
+*.json
+
+# ⚠️ Arquivos que contêm tokens / senhas
+# Se quiser versionar o JSON de config, renomeie para .config.example.json
+# e preencha os valores localmente.
