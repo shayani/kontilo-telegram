@@ -24,6 +24,7 @@ import com.kontilo.telegram.viewmodel.MainViewModel
 @Composable
 fun MainScreen(
     onNavigateToAppList: () -> Unit = {},
+    onNavigateToPending: () -> Unit = {},
     viewModel: MainViewModel = viewModel()
 ) {
     val configState by viewModel.configState.collectAsStateWithLifecycle()
@@ -146,6 +147,24 @@ fun MainScreen(
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = onNavigateToAppList) {
                         Text("Selecionar Apps →")
+                    }
+                }
+            }
+
+            // Seção: Notificações pendentes
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("📋 Notificações Coletadas", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Revise as notificações coletadas, remova as " +
+                        "que não interessam, e depois compartilhe com o Jarbas.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = onNavigateToPending) {
+                        Text(" Ver Coletadas →")
                     }
                 }
             }

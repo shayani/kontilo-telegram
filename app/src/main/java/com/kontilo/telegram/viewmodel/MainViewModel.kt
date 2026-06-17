@@ -5,7 +5,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kontilo.telegram.data.db.AppDatabase
 import com.kontilo.telegram.data.db.entity.AppConfig
-import com.kontilo.telegram.service.NotificationForwarder
 import com.kontilo.telegram.network.TelegramClient
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -35,22 +34,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         loadConfig()
-        viewModelScope.launch {
-            NotificationForwarder.events.collect { event ->
-                val config = _configState.value
-                if (config.botToken.isBlank() || config.chatId.isBlank()) return@collect
-
-                val text = buildString {
-                    append("@shay_hermes_bot ")
-                    appendLine("📬 *${event.appName}*")
-                    appendLine("**${event.title}**")
-                    appendLine()
-                    append(event.text)
-                }
-
-                TelegramClient.sendMessage(config.botToken, config.chatId, text)
-            }
-        }
     }
 
     private fun loadConfig() {
