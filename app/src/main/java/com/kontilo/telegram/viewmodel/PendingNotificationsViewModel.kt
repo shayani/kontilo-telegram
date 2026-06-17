@@ -24,6 +24,7 @@ class PendingNotificationsViewModel(application: Application) : AndroidViewModel
 
     private val db = AppDatabase.getInstance(application)
     private val dao = db.pendingNotificationDao()
+    private val configDao = db.appConfigDao()
 
     private val _items = MutableStateFlow<List<PendingItem>>(emptyList())
     val items: StateFlow<List<PendingItem>> = _items.asStateFlow()
@@ -31,10 +32,16 @@ class PendingNotificationsViewModel(application: Application) : AndroidViewModel
     private val _isEmpty = MutableStateFlow(true)
     val isEmpty: StateFlow<Boolean> = _isEmpty.asStateFlow()
 
+    private var instruction: String = DEFAULT_INSTRUCTION
+
     private val dateFormat = SimpleDateFormat("dd/MM HH:mm", Locale("pt", "BR"))
 
     init {
         viewModelScope.launch {
+            // Load instruction from DB
+            val stored = configDao.getValue("share_instruction")
+            if (stored != null) instruction = stored
+
             dao.getAll().collect { notifications ->
                 _items.value = notifications.map { n ->
                     PendingItem(
@@ -71,10 +78,15 @@ class PendingNotificationsViewModel(application: Application) : AndroidViewModel
             .format(Date(System.currentTimeMillis()))
 
         return buildString {
+            // Instruction prefix
+            appendLine(instruction)
+            appendLine("─".repeat(24))
+            appendLine()
+            // List header
             appendLine("📋 Notificações pendentes — $now")
             appendLine("Total: ${list.size}")
             appendLine()
-
+            // Individual notifications
             list.forEachIndexed { i, item ->
                 appendLine("📬 *${item.appName}*")
                 appendLine("**${item.title}**")
@@ -87,10 +99,6 @@ class PendingNotificationsViewModel(application: Application) : AndroidViewModel
         }
     }
 
-    /**
-     * Creates a Share intent with the formatted text payload.
-     * The user picks Telegram (or any app) and sends to Jarbas.
-     */
     fun createShareIntent(): Intent {
         val text = buildShareText()
         return Intent(Intent.ACTION_SEND).apply {

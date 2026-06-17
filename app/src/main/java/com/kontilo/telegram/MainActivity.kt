@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import com.kontilo.telegram.ui.AppListScreen
 import com.kontilo.telegram.ui.MainScreen
 import com.kontilo.telegram.ui.PendingNotificationsScreen
+import com.kontilo.telegram.ui.SettingsScreen
 
 class MainActivity : ComponentActivity() {
 
@@ -25,12 +26,16 @@ class MainActivity : ComponentActivity() {
                     when (currentScreen) {
                         "main" -> MainScreen(
                             onNavigateToAppList = { currentScreen = "applist" },
-                            onNavigateToPending = { currentScreen = "pending" }
+                            onNavigateToPending = { currentScreen = "pending" },
+                            onNavigateToSettings = { currentScreen = "settings" }
                         )
                         "applist" -> AppListScreen(
                             onBack = { currentScreen = "main" }
                         )
                         "pending" -> PendingNotificationsScreen(
+                            onBack = { currentScreen = "main" }
+                        )
+                        "settings" -> SettingsScreen(
                             onBack = { currentScreen = "main" }
                         )
                     }

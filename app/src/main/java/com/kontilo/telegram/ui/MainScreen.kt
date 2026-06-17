@@ -17,7 +17,8 @@ import com.kontilo.telegram.service.NotificationForwarder
 @Composable
 fun MainScreen(
     onNavigateToAppList: () -> Unit = {},
-    onNavigateToPending: () -> Unit = {}
+    onNavigateToPending: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -32,7 +33,14 @@ fun MainScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("kontilo-telegram v${BuildConfig.VERSION_NAME}") })
+            TopAppBar(
+                title = { Text("kontilo-telegram v${BuildConfig.VERSION_NAME}") },
+                actions = {
+                    TextButton(onClick = onNavigateToSettings) {
+                        Text("⚙️")
+                    }
+                }
+            )
         }
     ) { padding ->
         Column(
