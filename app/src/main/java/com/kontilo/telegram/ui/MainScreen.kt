@@ -4,32 +4,22 @@ import android.content.ComponentName
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kontilo.telegram.BuildConfig
 import com.kontilo.telegram.service.NotificationForwarder
-import com.kontilo.telegram.viewmodel.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     onNavigateToAppList: () -> Unit = {},
-    onNavigateToPending: () -> Unit = {},
-    viewModel: MainViewModel = viewModel()
+    onNavigateToPending: () -> Unit = {}
 ) {
-    val configState by viewModel.configState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var showToken by remember { mutableStateOf(false) }
 
     val isListenerEnabled = remember {
         val cn = ComponentName(context, NotificationForwarder::class.java)
@@ -59,6 +49,12 @@ fun MainScreen(
                     Spacer(Modifier.height(8.dp))
                     if (isListenerEnabled) {
                         Text("✅ Concedido", color = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "As notificações dos apps monitorados serão coletadas automaticamente.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     } else {
                         Text("❌ Negado", color = MaterialTheme.colorScheme.error)
                         Spacer(Modifier.height(8.dp))
@@ -71,76 +67,13 @@ fun MainScreen(
                 }
             }
 
-            // Seção: Configuração do Telegram
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("🤖 Telegram Bot", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(12.dp))
-
-                    OutlinedTextField(
-                        value = configState.botToken,
-                        onValueChange = viewModel::updateBotToken,
-                        label = { Text("Bot Token") },
-                        placeholder = { Text("123456:ABC-DEF1234ghIkl") },
-                        visualTransformation = if (showToken) VisualTransformation.None
-                            else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        trailingIcon = {
-                            TextButton(onClick = { showToken = !showToken }) {
-                                Text(if (showToken) "Ocultar" else "Mostrar")
-                            }
-                        }
-                    )
-
-                    OutlinedTextField(
-                        value = configState.chatId,
-                        onValueChange = viewModel::updateChatId,
-                        label = { Text("Chat ID") },
-                        placeholder = { Text("-1001234567890") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
-                            onClick = viewModel::saveConfig,
-                            enabled = configState.botToken.isNotBlank()
-                                      && configState.chatId.isNotBlank()
-                                      && !configState.isSaving
-                        ) {
-                            Text(if (configState.isSaving) "Salvando..." else "Salvar")
-                        }
-
-                        OutlinedButton(
-                            onClick = viewModel::sendTestMessage,
-                            enabled = configState.botToken.isNotBlank()
-                                      && configState.chatId.isNotBlank()
-                                      && !configState.isSendingTest
-                        ) {
-                            Text(if (configState.isSendingTest) "Enviando..." else "🔍 Testar")
-                        }
-                    }
-
-                    configState.testResult?.let { result ->
-                        Spacer(Modifier.height(4.dp))
-                        Text(result, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-
             // Seção: Selecionar apps
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("📱 Apps Monitorados", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Toque em \"Selecionar Apps\" para escolher quais aplicativos " +
-                        "terão notificações encaminhadas.",
+                        "Escolha quais aplicativos terão notificações coletadas.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -157,8 +90,8 @@ fun MainScreen(
                     Text("📋 Notificações Coletadas", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Revise as notificações coletadas, remova as " +
-                        "que não interessam, e depois compartilhe com o Jarbas.",
+                        "Revise, remova o que não interessa e compartilhe com o Jarbas " +
+                        "via Telegram usando o botão \"📤 Enviar\".",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -166,6 +99,25 @@ fun MainScreen(
                     Button(onClick = onNavigateToPending) {
                         Text(" Ver Coletadas →")
                     }
+                }
+            }
+
+            // Seção: Como funciona
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("💡 Como usar", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "1. Mantenha o acesso a notificações ativado\n" +
+                        "2. Selecione os apps que deseja monitorar\n" +
+                        "3. Notificações são coletadas automaticamente\n" +
+                        "4. Em \"Notificações Coletadas\", revise e remova o que não serve\n" +
+                        "5. Toque em \"📤 Enviar\" e escolha Telegram\n" +
+                        "6. Envie para o Jarbas (chat @shay_hermes_bot)\n" +
+                        "7. Ele registra os gastos no Kontilo e confirma",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
