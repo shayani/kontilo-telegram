@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -128,6 +130,11 @@ private fun NotificationCard(
 ) {
     var editingDesc by remember { mutableStateOf(false) }
     var descText by remember(description) { mutableStateOf(description ?: "") }
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(editingDesc) {
+        if (editingDesc) focusRequester.requestFocus()
+    }
 
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -177,7 +184,8 @@ private fun NotificationCard(
                     placeholder = { Text("Ex: almoço no shopping") },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 72.dp),
+                        .heightIn(min = 72.dp)
+                        .focusRequester(focusRequester),
                     maxLines = 3,
                     textStyle = MaterialTheme.typography.bodySmall
                 )
