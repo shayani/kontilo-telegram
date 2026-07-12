@@ -42,12 +42,32 @@ class NotificationForwarder : NotificationListenerService() {
                 ?: extras.getString(Notification.EXTRA_SUMMARY_TEXT)
                 ?: "(sem conteúdo)"
 
-            // 3. Save locally — user decides when/if to share
+            val now = System.currentTimeMillis()
+
+            // 3. Deduplication: skip if same appName + text already exists today
+            val calendar = java.util.Calendar.getInstance()
+            calendar.set(java.util.Calendar.HOUR_OF_DAY, 0)
+            calendar.set(java.util.Calendar.MINUTE, 0)
+            calendar.set(java.util.Calendar.SECOND, 0)
+            calendar.set(java.util.Calendar.MILLISECOND, 0)
+            val dayStart = calendar.timeInMillis
+            val dayEnd = dayStart + 86_400_000L // 24h
+
+            val existing = database.pendingNotificationDao()
+                .countDuplicateInDay(appName, text, dayStart, dayEnd)
+
+            if (existing > 0) {
+                Log.d(TAG, "Skipped duplicate: [$appName] $title")
+                return@launch
+            }
+
+            // 4. Save locally — user decides when/if to share
             database.pendingNotificationDao().insert(
                 PendingNotification(
                     appName = appName,
                     title = title,
-                    text = text
+                    text = text,
+                    receivedAt = now
                 )
             )
             Log.d(TAG, "Saved: [$appName] $title")

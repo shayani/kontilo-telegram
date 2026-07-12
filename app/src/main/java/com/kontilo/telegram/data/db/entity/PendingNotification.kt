@@ -10,5 +10,6 @@ data class PendingNotification(
     val appName: String,
     val title: String,
     val text: String,
-    val receivedAt: Long = System.currentTimeMillis()
+    val receivedAt: Long = System.currentTimeMillis(),
+    val description: String? = null
 )

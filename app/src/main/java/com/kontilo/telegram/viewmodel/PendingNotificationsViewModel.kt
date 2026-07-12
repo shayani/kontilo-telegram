@@ -17,7 +17,8 @@ data class PendingItem(
     val title: String,
     val text: String,
     val receivedAt: Long,
-    val formattedTime: String
+    val formattedTime: String,
+    val description: String? = null
 )
 
 class PendingNotificationsViewModel(application: Application) : AndroidViewModel(application) {
@@ -50,7 +51,8 @@ class PendingNotificationsViewModel(application: Application) : AndroidViewModel
                         title = n.title,
                         text = n.text,
                         receivedAt = n.receivedAt,
-                        formattedTime = dateFormat.format(Date(n.receivedAt))
+                        formattedTime = dateFormat.format(Date(n.receivedAt)),
+                        description = n.description
                     )
                 }
                 _isEmpty.value = notifications.isEmpty()
@@ -67,6 +69,12 @@ class PendingNotificationsViewModel(application: Application) : AndroidViewModel
     fun clearAll() {
         viewModelScope.launch {
             dao.deleteAll()
+        }
+    }
+
+    fun updateDescription(id: Long, description: String?) {
+        viewModelScope.launch {
+            dao.updateDescription(id, description)
         }
     }
 
@@ -91,6 +99,9 @@ class PendingNotificationsViewModel(application: Application) : AndroidViewModel
                 appendLine("📬 *${item.appName}*")
                 appendLine("**${item.title}**")
                 appendLine(item.text)
+                if (!item.description.isNullOrBlank()) {
+                    appendLine("📝 ${item.description}")
+                }
                 if (i < list.size - 1) {
                     appendLine("──")
                 }

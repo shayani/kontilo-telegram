@@ -13,8 +13,8 @@ android {
         applicationId = "com.kontilo.telegram"
         minSdk = 36
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.9"
+        versionCode = 13
+        versionName = "0.13"
     }
 
     signingConfigs {

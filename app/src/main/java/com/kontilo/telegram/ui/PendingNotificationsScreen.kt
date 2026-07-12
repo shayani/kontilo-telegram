@@ -105,7 +105,9 @@ fun PendingNotificationsScreen(
                             title = item.title,
                             text = item.text,
                             time = item.formattedTime,
-                            onRemove = { viewModel.remove(item.id) }
+                            description = item.description,
+                            onRemove = { viewModel.remove(item.id) },
+                            onSaveDescription = { desc -> viewModel.updateDescription(item.id, desc) }
                         )
                     }
                 }
@@ -120,8 +122,13 @@ private fun NotificationCard(
     title: String,
     text: String,
     time: String,
-    onRemove: () -> Unit
+    description: String? = null,
+    onRemove: () -> Unit,
+    onSaveDescription: (String?) -> Unit
 ) {
+    var editingDesc by remember { mutableStateOf(false) }
+    var descText by remember(description) { mutableStateOf(description ?: "") }
+
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(
@@ -160,9 +167,84 @@ private fun NotificationCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(Modifier.height(8.dp))
+            // ── Description section ──
+            if (editingDesc) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = descText,
+                    onValueChange = { descText = it },
+                    label = { Text("Descrição do gasto") },
+                    placeholder = { Text("Ex: almoço no shopping") },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 72.dp),
+                    maxLines = 3,
+                    textStyle = MaterialTheme.typography.bodySmall
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = {
+                        descText = description ?: ""
+                        editingDesc = false
+                    }) {
+                        Text("Cancelar")
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(onClick = {
+                        val finalText = descText.trim().ifBlank { null }
+                        onSaveDescription(finalText)
+                        editingDesc = false
+                    }) {
+                        Text("Salvar")
+                    }
+                }
+            } else {
+                if (description.isNullOrBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(
+                        onClick = { editingDesc = true },
+                        modifier = Modifier.height(32.dp),
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    ) {
+                        Text("📝 Adicionar descrição", style = MaterialTheme.typography.labelSmall)
+                    }
+                } else {
+                    Spacer(Modifier.height(6.dp))
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "📝 ${description}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = {
+                                    descText = description ?: ""
+                                    editingDesc = true
+                                },
+                                modifier = Modifier.size(24.dp)
+                            ) {
+                                Text("✏️", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            }
 
-            // Remove button
+            // ── Remove button ──
+            Spacer(Modifier.height(4.dp))
             TextButton(
                 onClick = onRemove,
                 modifier = Modifier.align(Alignment.End),
