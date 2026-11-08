@@ -20,9 +20,10 @@ const val DEFAULT_CHAT_ID = TelegramNotificationWorker.DEFAULT_CHAT_ID
 const val DEFAULT_FORUM_CHAT_ID = TelegramNotificationWorker.DEFAULT_FORUM_CHAT_ID
 
 class SettingsViewModel(
-    application: Application,
-    private val tokenStorage: TokenStorage = KeystoreTokenStorage(application)
+    application: Application
 ) : AndroidViewModel(application) {
+
+    private val tokenStorage: TokenStorage = KeystoreTokenStorage(application)
 
     private val db = AppDatabase.getInstance(application)
     private val configDao = db.appConfigDao()
