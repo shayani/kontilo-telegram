@@ -1,6 +1,7 @@
 package com.kontilo.telegram.ui
 
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,7 +13,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -108,6 +108,7 @@ fun PendingNotificationsScreen(
                             text = item.text,
                             time = item.formattedTime,
                             description = item.description,
+                            isTelegramSent = item.telegramSentAt != null,
                             onRemove = { viewModel.remove(item.id) },
                             onSaveDescription = { desc -> viewModel.updateDescription(item.id, desc) }
                         )
@@ -125,6 +126,7 @@ private fun NotificationCard(
     text: String,
     time: String,
     description: String? = null,
+    isTelegramSent: Boolean = false,
     onRemove: () -> Unit,
     onSaveDescription: (String?) -> Unit
 ) {
@@ -136,45 +138,91 @@ private fun NotificationCard(
         if (editingDesc) focusRequester.requestFocus()
     }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            // ── Header (App + Time + Telegram Status) ──
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "📬 $appName",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
                 Text(
-                    time,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    "📬 $appName",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
                 )
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        time,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (isTelegramSent) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            "✅ Telegram",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(4.dp))
 
+            // ── Title (Sem truncamento) ──
             Text(
-                text,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface
             )
 
-            // ── Description section ──
+            Spacer(Modifier.height(8.dp))
+
+            // ── Receipt Box: Conteúdo integral com destaque visual ──
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+
+            // ── Description display (quando já existe descrição salva) ──
+            if (!editingDesc && !description.isNullOrBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "📝 $description",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+
+            // ── Description inline editor ──
             if (editingDesc) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
@@ -189,7 +237,7 @@ private fun NotificationCard(
                     maxLines = 3,
                     textStyle = MaterialTheme.typography.bodySmall
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
@@ -210,57 +258,38 @@ private fun NotificationCard(
                     }
                 }
             } else {
-                if (description.isNullOrBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    TextButton(
-                        onClick = { editingDesc = true },
-                        modifier = Modifier.height(32.dp),
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                // ── Triage Action Bar (Descartar + Anotar gasto com botões ergonômicos) ──
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = onRemove,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        ),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                     ) {
-                        Text("📝 Adicionar descrição", style = MaterialTheme.typography.labelSmall)
+                        Text("🗑️ Descartar", style = MaterialTheme.typography.labelMedium)
                     }
-                } else {
-                    Spacer(Modifier.height(6.dp))
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        shape = MaterialTheme.shapes.small
+
+                    OutlinedButton(
+                        onClick = {
+                            descText = description ?: ""
+                            editingDesc = true
+                        },
+                        modifier = Modifier.weight(1.2f),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "📝 ${description}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(
-                                onClick = {
-                                    descText = description ?: ""
-                                    editingDesc = true
-                                },
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Text("✏️", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
+                        Text(
+                            if (description.isNullOrBlank()) "📝 Anotar gasto" else "✏️ Alterar nota",
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
                 }
-            }
-
-            // ── Remove button ──
-            Spacer(Modifier.height(4.dp))
-            TextButton(
-                onClick = onRemove,
-                modifier = Modifier.align(Alignment.End),
-                colors = ButtonDefaults.textButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error
-                )
-            ) {
-                Text("Remover", style = MaterialTheme.typography.labelSmall)
             }
         }
     }

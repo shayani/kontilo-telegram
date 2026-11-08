@@ -18,7 +18,8 @@ data class PendingItem(
     val text: String,
     val receivedAt: Long,
     val formattedTime: String,
-    val description: String? = null
+    val description: String? = null,
+    val telegramSentAt: Long? = null
 )
 
 class PendingNotificationsViewModel(application: Application) : AndroidViewModel(application) {
@@ -35,7 +36,7 @@ class PendingNotificationsViewModel(application: Application) : AndroidViewModel
 
     private var instruction: String = DEFAULT_INSTRUCTION
 
-    private val dateFormat = SimpleDateFormat("dd/MM HH:mm", Locale("pt", "BR"))
+    private val dateFormat = SimpleDateFormat("dd/MM HH:mm", Locale.forLanguageTag("pt-BR"))
 
     init {
         viewModelScope.launch {
@@ -52,7 +53,8 @@ class PendingNotificationsViewModel(application: Application) : AndroidViewModel
                         text = n.text,
                         receivedAt = n.receivedAt,
                         formattedTime = dateFormat.format(Date(n.receivedAt)),
-                        description = n.description
+                        description = n.description,
+                        telegramSentAt = n.telegramSentAt
                     )
                 }
                 _isEmpty.value = notifications.isEmpty()
@@ -82,7 +84,7 @@ class PendingNotificationsViewModel(application: Application) : AndroidViewModel
         val list = _items.value
         if (list.isEmpty()) return ""
 
-        val now = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale("pt", "BR"))
+        val now = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.forLanguageTag("pt-BR"))
             .format(Date(System.currentTimeMillis()))
 
         return buildString {

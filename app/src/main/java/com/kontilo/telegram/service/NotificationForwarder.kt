@@ -5,18 +5,24 @@ import android.content.pm.PackageManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import androidx.room.withTransaction
 import com.kontilo.telegram.data.db.AppDatabase
 import com.kontilo.telegram.data.db.entity.PendingNotification
+import com.kontilo.telegram.worker.TelegramNotificationWorker
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.Calendar
+import java.util.Locale
 
 /**
- * NotificationListenerService: saves monitored notifications locally.
- * Messages are NOT sent automatically — the user reviews, removes what
- * they don't want, and shares them via Android's native Share intent.
+ * NotificationListenerService: collects notifications from monitored apps and verified Itaú WhatsApp.
+ * Saves locally into Room and dispatches Telegram queue via WorkManager.
  */
 class NotificationForwarder : NotificationListenerService() {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val insertMutex = Mutex()
     private lateinit var database: AppDatabase
 
     override fun onCreate() {
@@ -29,48 +35,77 @@ class NotificationForwarder : NotificationListenerService() {
         val packageName = sbn.packageName
 
         scope.launch {
-            // 1. Check if app is monitored
-            val enabledApps = database.monitoredAppDao().getEnabledApps()
-            if (enabledApps.none { it.packageName == packageName }) return@launch
+            try {
+                // 1. Extract notification data safely as CharSequence (prioritizing EXTRA_BIG_TEXT to prevent truncated captures)
+                val extras = sbn.notification?.extras ?: return@launch
+                val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: "(sem título)"
+                val text = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
+                    ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()
+                    ?: extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString()
+                    ?: "(sem conteúdo)"
 
-            // 2. Extract notification data
-            val appName = getAppName(packageName)
-            val extras = sbn.notification.extras
-            val title = extras.getString(Notification.EXTRA_TITLE) ?: "(sem título)"
-            val text = extras.getString(Notification.EXTRA_TEXT)
-                ?: extras.getString(Notification.EXTRA_BIG_TEXT)
-                ?: extras.getString(Notification.EXTRA_SUMMARY_TEXT)
-                ?: "(sem conteúdo)"
+                // WhatsApp filter: only accept verified Itaú business sender
+                val isItauWhatsAppNotification =
+                    packageName == WHATSAPP_PACKAGE && isItauSender(title)
 
-            val now = System.currentTimeMillis()
+                // WhatsApp is never collected through generic app list
+                if (packageName == WHATSAPP_PACKAGE && !isItauWhatsAppNotification) {
+                    Log.d(TAG, "Skipped non-Itaú WhatsApp notification: [$title]")
+                    return@launch
+                }
 
-            // 3. Deduplication: skip if same appName + text already exists today
-            val calendar = java.util.Calendar.getInstance()
-            calendar.set(java.util.Calendar.HOUR_OF_DAY, 0)
-            calendar.set(java.util.Calendar.MINUTE, 0)
-            calendar.set(java.util.Calendar.SECOND, 0)
-            calendar.set(java.util.Calendar.MILLISECOND, 0)
-            val dayStart = calendar.timeInMillis
-            val dayEnd = dayStart + 86_400_000L // 24h
+                // Check regular apps against monitored list
+                val enabledApps = database.monitoredAppDao().getEnabledApps()
+                if (!isItauWhatsAppNotification &&
+                    enabledApps.none { it.packageName == packageName }) {
+                    return@launch
+                }
 
-            val existing = database.pendingNotificationDao()
-                .countDuplicateInDay(appName, text, dayStart, dayEnd)
+                val appName = if (isItauWhatsAppNotification) "Itaú (WhatsApp)" else getAppName(packageName)
+                val now = System.currentTimeMillis()
 
-            if (existing > 0) {
-                Log.d(TAG, "Skipped duplicate: [$appName] $title")
-                return@launch
+                insertMutex.withLock {
+                    // Deduplication: skip if same appName + text already exists today
+                    val calendar = Calendar.getInstance()
+                    calendar.timeInMillis = now
+                    calendar.set(Calendar.HOUR_OF_DAY, 0)
+                    calendar.set(Calendar.MINUTE, 0)
+                    calendar.set(Calendar.SECOND, 0)
+                    calendar.set(Calendar.MILLISECOND, 0)
+                    val dayStart = calendar.timeInMillis
+                    calendar.add(Calendar.DAY_OF_MONTH, 1)
+                    val dayEnd = calendar.timeInMillis
+
+                    val notificationId = database.withTransaction {
+                        val dao = database.pendingNotificationDao()
+                        val existing = dao.countDuplicateInDay(appName, text, dayStart, dayEnd)
+
+                        if (existing > 0) {
+                            null
+                        } else {
+                            dao.insert(
+                                PendingNotification(
+                                    appName = appName,
+                                    title = title,
+                                    text = text,
+                                    receivedAt = now
+                                )
+                            )
+                        }
+                    }
+
+                    if (notificationId == null) {
+                        Log.d(TAG, "Skipped duplicate: [$appName] $title")
+                        return@withLock
+                    }
+
+                    // Enqueue background delivery via WorkManager only after the transaction commits.
+                    TelegramNotificationWorker.enqueue(applicationContext)
+                    Log.d(TAG, "Saved and queued notification $notificationId: [$appName] $title")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error handling notification from $packageName", e)
             }
-
-            // 4. Save locally — user decides when/if to share
-            database.pendingNotificationDao().insert(
-                PendingNotification(
-                    appName = appName,
-                    title = title,
-                    text = text,
-                    receivedAt = now
-                )
-            )
-            Log.d(TAG, "Saved: [$appName] $title")
         }
     }
 
@@ -84,7 +119,7 @@ class NotificationForwarder : NotificationListenerService() {
             val pm = packageManager
             val appInfo = pm.getApplicationInfo(packageName, 0)
             pm.getApplicationLabel(appInfo).toString()
-        } catch (e: PackageManager.NameNotFoundException) {
+        } catch (_: PackageManager.NameNotFoundException) {
             packageName
         }
     }
@@ -96,10 +131,21 @@ class NotificationForwarder : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
-        Log.d(TAG, "NotificationListener disconnected — rebinding...")
+        Log.d(TAG, "NotificationListener disconnected")
     }
 
     companion object {
         private const val TAG = "NotificationForwarder"
+        const val WHATSAPP_PACKAGE = "com.whatsapp"
+
+        private val ITAU_MESSAGE_COUNT_REGEX = Regex("""^ita[uú]\s*\([0-9]+\s*(mensagens?|novas? mensagens?)\)$""")
+
+        fun isItauSender(title: String): Boolean {
+            val trimmed = title.trim()
+            val clean = (if (trimmed.startsWith("~")) trimmed.substring(1) else trimmed).trim()
+            val normalized = clean.lowercase(Locale.ROOT)
+            return normalized == "itaú" || normalized == "itau" ||
+                ITAU_MESSAGE_COUNT_REGEX.matches(normalized)
+        }
     }
 }

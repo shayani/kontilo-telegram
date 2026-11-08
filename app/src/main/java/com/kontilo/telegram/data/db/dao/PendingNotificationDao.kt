@@ -21,7 +21,7 @@ interface PendingNotificationDao {
     suspend fun countDuplicateInDay(appName: String, text: String, dayStart: Long, dayEnd: Long): Int
 
     @Insert
-    suspend fun insert(notification: PendingNotification)
+    suspend fun insert(notification: PendingNotification): Long
 
     @Delete
     suspend fun delete(notification: PendingNotification)
@@ -32,6 +32,24 @@ interface PendingNotificationDao {
     @Query("DELETE FROM pending_notifications WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query("SELECT * FROM pending_notifications WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): PendingNotification?
+
     @Query("UPDATE pending_notifications SET description = :description WHERE id = :id")
     suspend fun updateDescription(id: Long, description: String?)
+
+    @Query("SELECT * FROM pending_notifications WHERE telegramSentAt IS NULL AND telegramSending = 0 ORDER BY receivedAt ASC")
+    suspend fun getUnsent(): List<PendingNotification>
+
+    @Query("UPDATE pending_notifications SET telegramSending = 1 WHERE id = :id AND telegramSentAt IS NULL AND telegramSending = 0")
+    suspend fun claimForTelegram(id: Long): Int
+
+    @Query("UPDATE pending_notifications SET telegramSending = 0 WHERE id = :id AND telegramSentAt IS NULL")
+    suspend fun releaseTelegramClaim(id: Long): Int
+
+    @Query("UPDATE pending_notifications SET telegramSending = 0 WHERE telegramSentAt IS NULL")
+    suspend fun releaseAllTelegramClaims(): Int
+
+    @Query("UPDATE pending_notifications SET telegramSentAt = :sentAt, telegramSending = 0 WHERE id = :id AND telegramSentAt IS NULL")
+    suspend fun markTelegramSent(id: Long, sentAt: Long): Int
 }

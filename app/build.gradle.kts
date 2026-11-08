@@ -13,8 +13,8 @@ android {
         applicationId = "com.kontilo.telegram"
         minSdk = 36
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.13"
+        versionCode = 17
+        versionName = "0.17"
     }
 
     signingConfigs {
@@ -53,6 +53,10 @@ android {
         compose = true
         buildConfig = true
     }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -65,12 +69,15 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.workmanager)
+    implementation(libs.okhttp)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
-    implementation(libs.retrofit)
-    implementation(libs.retrofit.gson)
-    implementation(libs.okhttp)
     implementation(libs.logging.interceptor)
     implementation(libs.coroutines.android)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.mockwebserver)
+    testImplementation(libs.coroutines.test)
 }

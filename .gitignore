@@ -2,7 +2,9 @@
 .gradle/
 build/
 app/build/
-*.iml
+# Android SDK location (machine-specific)
+local.properties
+.kotlin/
 .idea/
 .local.properties
 *.apk

@@ -15,7 +15,7 @@ import com.kontilo.telegram.data.db.entity.PendingNotification
 
 @Database(
     entities = [AppConfig::class, MonitoredApp::class, PendingNotification::class],
-    version = 3,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -43,13 +43,40 @@ abstract class AppDatabase : RoomDatabase() {
             db.execSQL("ALTER TABLE `pending_notifications` ADD COLUMN `description` TEXT DEFAULT NULL")
         }
 
+        private val MIGRATION_3_4 = Migration(3, 4) { db ->
+            db.execSQL("ALTER TABLE `pending_notifications` ADD COLUMN `telegramSentAt` INTEGER DEFAULT NULL")
+        }
+
+        private val MIGRATION_4_5 = Migration(4, 5) { db ->
+            db.execSQL("ALTER TABLE `pending_notifications` ADD COLUMN `telegramSending` INTEGER NOT NULL DEFAULT 0")
+        }
+
+        private val MIGRATION_3_5 = Migration(3, 5) { db ->
+            db.execSQL("ALTER TABLE `pending_notifications` ADD COLUMN `telegramSentAt` INTEGER DEFAULT NULL")
+            db.execSQL("ALTER TABLE `pending_notifications` ADD COLUMN `telegramSending` INTEGER NOT NULL DEFAULT 0")
+        }
+
+        private val MIGRATION_5_6 = Migration(5, 6) { db ->
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_pending_notifications_appName_text_receivedAt` " +
+                    "ON `pending_notifications` (`appName`, `text`, `receivedAt`)"
+            )
+        }
+
         fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "kontilo_telegram.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                ).addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_3_5,
+                    MIGRATION_5_6
+                )
                  .build().also { INSTANCE = it }
             }
     }

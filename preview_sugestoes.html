@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kontilo Telegram — Sugestões de Visualização de Notificações</title>
+  <style>
+    :root {
+      --md-sys-color-primary: #6750A4;
+      --md-sys-color-on-primary: #FFFFFF;
+      --md-sys-color-primary-container: #EADDFF;
+      --md-sys-color-on-primary-container: #21005D;
+      --md-sys-color-surface: #FEF7FF;
+      --md-sys-color-on-surface: #1D1B20;
+      --md-sys-color-surface-variant: #E7E0EC;
+      --md-sys-color-on-surface-variant: #49454F;
+      --md-sys-color-outline: #79747E;
+      --md-sys-color-error: #B3261E;
+      --md-sys-color-error-container: #F9DEDC;
+      --md-sys-color-on-error-container: #410E0B;
+      --md-sys-color-surface-container: #F3EDF7;
+      --md-sys-color-surface-container-high: #ECE6F0;
+      --md-sys-color-surface-container-highest: #E6E0E9;
+      --card-radius: 12px;
+      --bg-page: #f0f2f5;
+    }
+
+    [data-theme="dark"] {
+      --md-sys-color-primary: #D0BCFF;
+      --md-sys-color-on-primary: #381E72;
+      --md-sys-color-primary-container: #4F378B;
+      --md-sys-color-on-primary-container: #EADDFF;
+      --md-sys-color-surface: #141218;
+      --md-sys-color-on-surface: #E6E0E9;
+      --md-sys-color-surface-variant: #49454F;
+      --md-sys-color-on-surface-variant: #CAC4D0;
+      --md-sys-color-outline: #938F99;
+      --md-sys-color-error: #F2B8B5;
+      --md-sys-color-error-container: #8C1D18;
+      --md-sys-color-on-error-container: #F9DEDC;
+      --md-sys-color-surface-container: #211F26;
+      --md-sys-color-surface-container-high: #2B2930;
+      --md-sys-color-surface-container-highest: #36343B;
+      --bg-page: #0f0e13;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--md-sys-color-on-surface);
+      padding: 20px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Header & Control Bar */
+    .top-controls {
+      max-width: 900px;
+      width: 100%;
+      background: var(--md-sys-color-surface);
+      border-radius: 16px;
+      padding: 18px 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      border: 1px solid var(--md-sys-color-surface-variant);
+    }
+
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .top-title h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--md-sys-color-on-surface);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .top-title p {
+      font-size: 13px;
+      color: var(--md-sys-color-on-surface-variant);
+      margin-top: 4px;
+    }
+
+    .control-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-toggle {
+      background: var(--md-sys-color-surface-variant);
+      color: var(--md-sys-color-on-surface-variant);
+      border: none;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn-toggle:hover {
+      opacity: 0.85;
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      border-bottom: 2px solid var(--md-sys-color-surface-variant);
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--md-sys-color-on-surface-variant);
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      position: relative;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:hover {
+      background: var(--md-sys-color-surface-variant);
+    }
+
+    .tab-btn.active {
+      color: var(--md-sys-color-primary);
+    }
+
+    .tab-btn.active::after {
+      content: '';
+      position: absolute;
+      bottom: -6px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--md-sys-color-primary);
+      border-radius: 3px 3px 0 0;
+    }
+
+    /* Current vs New comparison banner */
+    .info-banner {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Layout Container */
+    .main-stage {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    /* Smartphone Mockup Frame */
+    .phone-mockup {
+      width: 100%;
+      max-width: 412px; /* Standard Pixel / Android width */
+      background: var(--md-sys-color-surface);
+      border-radius: 36px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.22);
+      border: 8px solid #2b2b2b;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 820px;
+      position: relative;
+      transition: all 0.3s ease;
+    }
+
+    .phone-mockup.flat-mode {
+      border: 1px solid var(--md-sys-color-surface-variant);
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      height: auto;
+      min-height: 700px;
+      max-width: 500px;
+    }
+
+    /* Phone Status Bar */
+    .phone-status-bar {
+      height: 28px;
+      background: var(--md-sys-color-surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--md-sys-color-on-surface-variant);
+      user-select: none;
+    }
+
+    .phone-mockup.flat-mode .phone-status-bar {
+      display: none;
+    }
+
+    /* App TopAppBar */
+    .app-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--md-sys-color-surface-variant);
+      background: var(--md-sys-color-surface);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .app-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .app-back-btn {
+      background: none;
+      border: none;
+      color: var(--md-sys-color-primary);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+
+    .app-back-btn:hover {
+      background: var(--md-sys-color-surface-variant);
+    }
+
+    .app-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--md-sys-color-on-surface);
+    }
+
+    /* Actions Bar */
+    .action-header-row {
+      padding: 10px 16px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--md-sys-color-surface);
+    }
+
+    .btn-send {
+      flex: 1;
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+      border: none;
+      padding: 10px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: transform 0.1s;
+    }
+
+    .btn-send:active {
+      transform: scale(0.98);
+    }
+
+    .btn-clear {
+      background: transparent;
+      border: 1px solid var(--md-sys-color-outline);
+      color: var(--md-sys-color-error);
+      padding: 9px 14px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-clear:hover {
+      background: var(--md-sys-color-error-container);
+    }
+
+    /* Extra toolbar row for Option 2 */
+    .option2-toolbar {
+      padding: 6px 16px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--md-sys-color-surface-container);
+      border-bottom: 1px solid var(--md-sys-color-surface-variant);
+      font-size: 13px;
+    }
+
+    .toggle-switch-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--md-sys-color-on-surface);
+    }
+
+    .switch-ui {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+    }
+
+    .switch-ui input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: var(--md-sys-color-surface-variant);
+      border-radius: 22px;
+      transition: .3s;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: .3s;
+    }
+
+    input:checked + .slider {
+      background-color: var(--md-sys-color-primary);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+
+    /* Scrollable Notification List */
+    .notification-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--md-sys-color-surface);
+    }
+
+    /* --- Notification Card Common --- */
+    .notif-card {
+      background: var(--md-sys-color-surface-container-high);
+      border-radius: var(--card-radius);
+      padding: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      border: 1px solid var(--md-sys-color-surface-variant);
+      transition: all 0.25s ease;
+      position: relative;
+    }
+
+    .notif-card.removing {
+      opacity: 0;
+      transform: translateX(60px);
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      margin-bottom: -12px;
+      overflow: hidden;
+    }
+
+    .notif-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .app-badge-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .app-icon {
+      font-size: 15px;
+    }
+
+    .app-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--md-sys-color-primary);
+    }
+
+    .notif-time {
+      font-size: 11px;
+      color: var(--md-sys-color-on-surface-variant);
+      font-weight: 500;
+    }
+
+    .notif-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--md-sys-color-on-surface);
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    .notif-body {
+      font-size: 13.5px;
+      color: var(--md-sys-color-on-surface-variant);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    /* Current App behavior (Truncated) */
+    .view-current .notif-title {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .view-current .notif-body {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Option 1: Full Direct */
+    .view-opt1 .notif-body {
+      white-space: pre-line;
+      line-height: 1.5;
+    }
+
+    /* Option 2: Expandable Accordion */
+    .view-opt2 .expandable-content {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .view-opt2 .truncated-state .notif-body {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .expand-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--md-sys-color-primary);
+      background: var(--md-sys-color-primary-container);
+      padding: 4px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s;
+    }
+
+    .expand-toggle-btn:hover {
+      opacity: 0.85;
+    }
+
+    /* Option 3: Receipt / Triage style */
+    .view-opt3 .notif-card {
+      background: var(--md-sys-color-surface);
+      border: 1px solid var(--md-sys-color-surface-variant);
+      border-left: 4px solid var(--md-sys-color-primary);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+    }
+
+    .view-opt3 .receipt-box {
+      background: var(--md-sys-color-surface-container);
+      border: 1px dashed var(--md-sys-color-outline);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      margin-bottom: 10px;
+    }
+
+    .view-opt3 .receipt-box .notif-body {
+      color: var(--md-sys-color-on-surface);
+      font-size: 13.5px;
+      font-family: inherit;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .view-opt3 .triage-actions-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--md-sys-color-surface-variant);
+    }
+
+    .btn-triage-discard {
+      flex: 1;
+      background: var(--md-sys-color-error-container);
+      color: var(--md-sys-color-error);
+      border: none;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+
+    .btn-triage-discard:hover {
+      opacity: 0.9;
+    }
+
+    .btn-triage-note {
+      flex: 1.2;
+      background: var(--md-sys-color-surface-container-highest);
+      color: var(--md-sys-color-on-surface);
+      border: 1px solid var(--md-sys-color-outline);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* Description Section */
+    .description-box {
+      margin-top: 10px;
+      background: var(--md-sys-color-surface-container-highest);
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .btn-add-desc {
+      background: none;
+      border: none;
+      color: var(--md-sys-color-on-surface-variant);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-add-desc:hover {
+      background: var(--md-sys-color-surface-variant);
+    }
+
+    /* Standard Card Footer (for Opt 1 & Opt 2) */
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 4px;
+    }
+
+    .btn-remove-simple {
+      background: none;
+      border: none;
+      color: var(--md-sys-color-error);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-remove-simple:hover {
+      background: var(--md-sys-color-error-container);
+    }
+
+    /* Toast Notification for action feedback */
+    .toast-msg {
+      position: absolute;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #322F35;
+      color: #F5EFF7;
+      padding: 10px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 100;
+      transition: all 0.3s;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toast-btn {
+      color: #D0BCFF;
+      background: none;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    /* Specs & Guide Panel */
+    .explanation-panel {
+      margin-top: 24px;
+      max-width: 900px;
+      width: 100%;
+      background: var(--md-sys-color-surface);
+      border-radius: 16px;
+      padding: 22px 26px;
+      border: 1px solid var(--md-sys-color-surface-variant);
+    }
+
+    .explanation-panel h2 {
+      font-size: 18px;
+      color: var(--md-sys-color-primary);
+      margin-bottom: 12px;
+    }
+
+    .explanation-panel ul {
+      margin-left: 20px;
+      margin-bottom: 14px;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .code-preview {
+      background: var(--md-sys-color-surface-container-highest);
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 12.5px;
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+
+    /* Comparison Table */
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 14px;
+      font-size: 13px;
+    }
+
+    .comp-table th, .comp-table td {
+      border: 1px solid var(--md-sys-color-surface-variant);
+      padding: 10px 12px;
+      text-align: left;
+    }
+
+    .comp-table th {
+      background: var(--md-sys-color-surface-container);
+      font-weight: 600;
+    }
+
+    .badge-check {
+      color: #2e7d32;
+      font-weight: bold;
+    }
+
+    .badge-warn {
+      color: #ed6c02;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Control Bar -->
+  <div class="top-controls">
+    <div class="top-header">
+      <div class="top-title">
+        <h1>📱 Kontilo: Notificações Coletadas</h1>
+        <p>Avalie as 3 alternativas interativas para nunca mais truncar o texto das notificações.</p>
+      </div>
+      <div class="control-actions">
+        <button class="btn-toggle" onclick="toggleTheme()">🌓 Alternar Tema</button>
+        <button class="btn-toggle" onclick="toggleFrame()">📐 Moldura Celular: <span id="frameState">ON</span></button>
+        <button class="btn-toggle" onclick="restoreAllNotifications()">🔄 Restaurar Lista</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs-bar">
+      <button class="tab-btn active" onclick="switchView('opt1')">1️⃣ Card Aberto Direto (100% Visível)</button>
+      <button class="tab-btn" onclick="switchView('opt2')">2️⃣ Acordeão Inteligente (+ Switch Geral)</button>
+      <button class="tab-btn" onclick="switchView('opt3')">3️⃣ Estilo Recibo & Triagem Rápida</button>
+      <button class="tab-btn" onclick="switchView('current')">⚠️ Como está hoje (Truncado 3 linhas)</button>
+    </div>
+
+    <!-- Dynamic Context Info Banner -->
+    <div class="info-banner" id="infoBanner">
+      <span id="bannerText"><strong>Opção 1:</strong> O texto completo aparece sempre, sem truncar. Zero cliques extras para ler tudo.</span>
+      <span style="font-size: 12px; opacity: 0.9;" id="bannerBadge">Recomendado se você prefere ler no feed</span>
+    </div>
+  </div>
+
+  <!-- Mobile Stage -->
+  <div class="main-stage">
+    <div class="phone-mockup" id="phoneContainer">
+      <!-- Status bar -->
+      <div class="phone-status-bar">
+        <span>07:15</span>
+        <span>📶 5G &nbsp; 🔋 94%</span>
+      </div>
+
+      <!-- App TopBar -->
+      <div class="app-topbar">
+        <div class="app-topbar-left">
+          <button class="app-back-btn">← Voltar</button>
+          <span class="app-title">Notificações Pendentes</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons Row -->
+      <div class="action-header-row">
+        <button class="btn-send" onclick="showToast('Abrindo compartilhamento para o Jarbas no Telegram...')">
+          <span>📤</span> Enviar (<span id="notifCount">4</span>)
+        </button>
+        <button class="btn-clear" onclick="clearAllNotifications()">
+          <span>🗑️</span> Limpar
+        </button>
+      </div>
+
+      <!-- Extra Bar (Visible only for Option 2) -->
+      <div class="option2-toolbar" id="option2Toolbar" style="display: none;">
+        <label class="toggle-switch-label">
+          <span class="switch-ui">
+            <input type="checkbox" id="expandAllToggle" onchange="toggleExpandAll(this.checked)">
+            <span class="slider"></span>
+          </span>
+          <span>Expandir todas as notificações</span>
+        </label>
+        <span style="font-size: 11px; color: var(--md-sys-color-primary);" id="opt2Hint">Toque no card para abrir</span>
+      </div>
+
+      <!-- Scrollable List of Notifications -->
+      <div class="notification-list view-opt1" id="notificationList">
+        <!-- Notification Items injected via JavaScript -->
+      </div>
+
+      <!-- Toast Feedback -->
+      <div class="toast-msg" id="toast">
+        <span id="toastText">Notificação removida</span>
+        <button class="toast-btn" onclick="undoLastRemove()">DESFAZER</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Specs & Technical Guide below mockup -->
+  <div class="explanation-panel">
+    <h2>📋 Análise Comparativa das 3 Abordagens</h2>
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Critério</th>
+          <th>1️⃣ Card Aberto Direto</th>
+          <th>2️⃣ Acordeão Inteligente</th>
+          <th>3️⃣ Recibo & Triagem Rápida</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Texto Completo Visível</strong></td>
+          <td><span class="badge-check">Imediato</span> (sem clique)</td>
+          <td><span class="badge-check">1 clique</span> ou <span class="badge-check">Toggle Geral</span></td>
+          <td><span class="badge-check">Imediato</span> em caixa de destaque</td>
+        </tr>
+        <tr>
+          <td><strong>Altura da Tela / Rolagem</strong></td>
+          <td><span class="badge-warn">Maior</span> (cards mais altos)</td>
+          <td><span class="badge-check">Compacta</span> e limpa</td>
+          <td><span class="badge-check">Equilibrada</span> (estrutura clara)</td>
+        </tr>
+        <tr>
+          <td><strong>Facilidade para Descartar</strong></td>
+          <td>Normal (botão "Remover" no canto)</td>
+          <td>Normal (botão "Remover" no canto)</td>
+          <td><span class="badge-check">Muito alta</span> (botão grande e ergonômico)</td>
+        </tr>
+        <tr>
+          <td><strong>Destaque de Valores/Detalhes</strong></td>
+          <td>Texto corrido padrão</td>
+          <td>Texto corrido padrão</td>
+          <td><span class="badge-check">Caixa estilizada estilo recibo</span></td>
+        </tr>
+        <tr>
+          <td><strong>Complexidade no Compose</strong></td>
+          <td>Mínima (remove <code>maxLines = 3</code>)</td>
+          <td>Média (estado expandido + animação)</td>
+          <td>Média (novo container visual de ações)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 style="margin-top: 24px;">💡 Ajuste Complementar no Android (Captura sem cortes)</h2>
+    <p style="font-size: 13.5px; line-height: 1.5; color: var(--md-sys-color-on-surface-variant);">
+      Além de alterar a interface gráfica para não limitar as linhas (removendo <code>maxLines = 3</code>), verificamos no código do listener (<code>NotificationForwarder.kt</code>) que alguns bancos enviam o texto longo em <code>EXTRA_BIG_TEXT</code> e um resumo curto em <code>EXTRA_TEXT</code>. Ao priorizar o <code>EXTRA_BIG_TEXT</code> na captura, garantimos que o Kontilo grave o texto 100% integral mesmo antes de exibi-lo na tela!
+    </p>
+  </div>
+
+  <script>
+    // Sample real-world bank notifications that typically get truncated
+    const sampleData = [
+      {
+        id: 1,
+        appName: "Nubank",
+        icon: "🟣",
+        time: "Hoje 06:45",
+        title: "Compra aprovada no cartão virtual",
+        text: "Compra aprovada de R$ 184,90 em 'SUPERMERCADO PAO DE ACUCAR' no cartão virtual final 8421. Saldo do limite disponível: R$ 3.415,10. Você pode parcelar essa compra em até 12x no aplicativo.",
+        description: null
+      },
+      {
+        id: 2,
+        appName: "Banco Itaú",
+        icon: "🟠",
+        time: "Hoje 06:12",
+        title: "Pix recebido na sua conta corrente",
+        text: "Você recebeu uma transferência Pix no valor de R$ 350,00 de CARLOS EDUARDO SILVA (Banco Santander - Chave: carlos.silva@email.com). Seu saldo atual é de R$ 1.240,50. Autenticação Itaú: A849.201.884.",
+        description: "Reembolso do churrasco"
+      },
+      {
+        id: 3,
+        appName: "Mercado Pago",
+        icon: "🔵",
+        time: "Ontem 21:30",
+        title: "Pagamento de conta confirmado",
+        text: "O pagamento do boleto 'ENEL DISTRIBUICAO SP' no valor de R$ 192,44 foi processado com sucesso. Linha digitável: 23793.38128 60000.123456 7 89120000019244. Comprovante arquivado na sua conta.",
+        description: null
+      },
+      {
+        id: 4,
+        appName: "Inter",
+        icon: "🟡",
+        time: "Ontem 18:05",
+        title: "Compra no débito efetuada",
+        text: "Transação com Cartão de Débito aprovada: R$ 42,00 no estabelecimento 'FARMACIA DROGASIL' às 18:04. Saldo em conta atualizado.",
+        description: "Medicamento"
+      }
+    ];
+
+    let currentItems = JSON.parse(JSON.stringify(sampleData));
+    let deletedItemsStack = [];
+    let currentView = 'opt1';
+    let isExpandAllActive = false;
+    let expandedItemIds = new Set();
+
+    function renderNotifications() {
+      const listEl = document.getElementById('notificationList');
+      const countEl = document.getElementById('notifCount');
+      countEl.textContent = currentItems.length;
+
+      if (currentItems.length === 0) {
+        listEl.innerHTML = `
+          <div style="text-align: center; padding: 60px 20px; color: var(--md-sys-color-on-surface-variant);">
+            <div style="font-size: 40px; margin-bottom: 12px;">📭</div>
+            <div style="font-size: 16px; font-weight: 600;">Nenhuma notificação</div>
+            <div style="font-size: 13px; margin-top: 6px;">As notificações coletadas aparecerão aqui.</div>
+            <button class="btn-toggle" style="margin: 20px auto 0;" onclick="restoreAllNotifications()">Restaurar exemplos</button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = currentItems.map(item => {
+        const isExpanded = isExpandAllActive || expandedItemIds.has(item.id);
+        const hasDesc = item.description && item.description.trim().length > 0;
+
+        let contentHtml = '';
+
+        if (currentView === 'opt3') {
+          // --- Option 3: Receipt & Triage Style ---
+          contentHtml = `
+            <div class="notif-card" id="card-${item.id}">
+              <div class="notif-header">
+                <div class="app-badge-group">
+                  <span class="app-icon">${item.icon}</span>
+                  <span class="app-name">${item.appName}</span>
+                </div>
+                <span class="notif-time">${item.time}</span>
+              </div>
+              <div class="notif-title">${item.title}</div>
+              <div class="receipt-box">
+                <div class="notif-body">${item.text}</div>
+              </div>
+              ${hasDesc ? `
+                <div class="description-box">
+                  <span>📝 <strong>${item.description}</strong></span>
+                  <span style="cursor:pointer;" onclick="editDesc(${item.id})">✏️</span>
+                </div>
+              ` : `
+                <button class="btn-add-desc" onclick="editDesc(${item.id})">📝 Adicionar anotação de gasto</button>
+              `}
+              <div class="triage-actions-bar">
+                <button class="btn-triage-discard" onclick="removeItem(${item.id})">
+                  <span>🗑️</span> Descartar
+                </button>
+                <button class="btn-triage-note" onclick="editDesc(${item.id})">
+                  <span>${hasDesc ? '✏️ Alterar nota' : '📝 Anotar gasto'}</span>
+                </button>
+              </div>
+            </div>
+          `;
+        } else if (currentView === 'opt2') {
+          // --- Option 2: Smart Accordion ---
+          const isTruncated = !isExpanded;
+          contentHtml = `
+            <div class="notif-card" id="card-${item.id}">
+              <div class="notif-header">
+                <div class="app-badge-group">
+                  <span class="app-icon">${item.icon}</span>
+                  <span class="app-name">📬 ${item.appName}</span>
+                </div>
+                <span class="notif-time">${item.time}</span>
+              </div>
+              <div class="expandable-content ${isTruncated ? 'truncated-state' : ''}" onclick="toggleSingleExpand(${item.id})">
+                <div class="notif-title">${item.title}</div>
+                <div class="notif-body">${item.text}</div>
+                <div class="expand-toggle-btn">
+                  <span>${isExpanded ? '▴ Ver menos' : '▾ Ver texto completo'}</span>
+                </div>
+              </div>
+              ${hasDesc ? `
+                <div class="description-box" style="margin-top: 8px;">
+                  <span>📝 ${item.description}</span>
+                  <span style="cursor:pointer;" onclick="editDesc(${item.id})">✏️</span>
+                </div>
+              ` : `
+                <button class="btn-add-desc" onclick="editDesc(${item.id})">📝 Adicionar descrição</button>
+              `}
+              <div class="card-footer">
+                <span></span>
+                <button class="btn-remove-simple" onclick="removeItem(${item.id})">Remover</button>
+              </div>
+            </div>
+          `;
+        } else {
+          // --- Option 1 (Full Direct) OR Current (Truncated) ---
+          contentHtml = `
+            <div class="notif-card" id="card-${item.id}">
+              <div class="notif-header">
+                <div class="app-badge-group">
+                  <span class="app-icon">📬</span>
+                  <span class="app-name">${item.appName}</span>
+                </div>
+                <span class="notif-time">${item.time}</span>
+              </div>
+              <div class="notif-title">${item.title}</div>
+              <div class="notif-body">${item.text}</div>
+              ${hasDesc ? `
+                <div class="description-box">
+                  <span>📝 ${item.description}</span>
+                  <span style="cursor:pointer;" onclick="editDesc(${item.id})">✏️</span>
+                </div>
+              ` : `
+                <button class="btn-add-desc" onclick="editDesc(${item.id})">📝 Adicionar descrição</button>
+              `}
+              <div class="card-footer">
+                <span></span>
+                <button class="btn-remove-simple" onclick="removeItem(${item.id})">Remover</button>
+              </div>
+            </div>
+          `;
+        }
+        return contentHtml;
+      }).join('');
+    }
+
+    function switchView(viewName) {
+      currentView = viewName;
+      const listEl = document.getElementById('notificationList');
+      const opt2Bar = document.getElementById('option2Toolbar');
+      const banner = document.getElementById('bannerText');
+      const badge = document.getElementById('bannerBadge');
+
+      listEl.className = 'notification-list view-' + viewName;
+
+      // Update tabs UI
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+
+      if (viewName === 'opt1') {
+        opt2Bar.style.display = 'none';
+        banner.innerHTML = '<strong>Sugestão 1 — Card Aberto Direto:</strong> Texto 100% integral sem truncamento. Zero cliques necessários para ver tudo.';
+        badge.textContent = 'Simplicidade máxima & Leitura direta';
+      } else if (viewName === 'opt2') {
+        opt2Bar.style.display = 'flex';
+        banner.innerHTML = '<strong>Sugestão 2 — Acordeão Inteligente:</strong> Prévia com botão "Ver texto completo" + Switch geral para expandir tudo com 1 toque.';
+        badge.textContent = 'Mais equilibrado & Lista compacta';
+      } else if (viewName === 'opt3') {
+        opt2Bar.style.display = 'none';
+        banner.innerHTML = '<strong>Sugestão 3 — Estilo Recibo & Triagem:</strong> Texto integral dentro de um container destacado, com botões ergonômicos para descarte ágil.';
+        badge.textContent = 'Focado em decisão rápida & Gestão de gastos';
+      } else if (viewName === 'current') {
+        opt2Bar.style.display = 'none';
+        banner.innerHTML = '<strong>⚠️ Visualização Atual no App:</strong> Note como o texto é cortado após 3 linhas com reticências (...), ocultando dados vitais.';
+        badge.textContent = 'Comportamento atual com problema';
+      }
+
+      renderNotifications();
+    }
+
+    function toggleSingleExpand(id) {
+      if (expandedItemIds.has(id)) {
+        expandedItemIds.delete(id);
+      } else {
+        expandedItemIds.add(id);
+      }
+      renderNotifications();
+    }
+
+    function toggleExpandAll(checked) {
+      isExpandAllActive = checked;
+      renderNotifications();
+    }
+
+    function removeItem(id) {
+      const cardEl = document.getElementById('card-' + id);
+      if (cardEl) {
+        cardEl.classList.add('removing');
+        setTimeout(() => {
+          const removed = currentItems.find(item => item.id === id);
+          if (removed) deletedItemsStack.push(removed);
+          currentItems = currentItems.filter(item => item.id !== id);
+          renderNotifications();
+          showToast(`Notificação removida`, true);
+        }, 220);
+      }
+    }
+
+    function clearAllNotifications() {
+      if (currentItems.length === 0) return;
+      deletedItemsStack = [...currentItems];
+      currentItems = [];
+      renderNotifications();
+      showToast('Todas as notificações foram limpas', true);
+    }
+
+    function undoLastRemove() {
+      if (deletedItemsStack.length > 0) {
+        const item = deletedItemsStack.pop();
+        currentItems.push(item);
+        renderNotifications();
+        hideToast();
+      }
+    }
+
+    function restoreAllNotifications() {
+      currentItems = JSON.parse(JSON.stringify(sampleData));
+      deletedItemsStack = [];
+      expandedItemIds.clear();
+      isExpandAllActive = false;
+      const toggle = document.getElementById('expandAllToggle');
+      if (toggle) toggle.checked = false;
+      renderNotifications();
+      showToast('Lista restaurada com os exemplos originais');
+    }
+
+    function editDesc(id) {
+      const item = currentItems.find(it => it.id === id);
+      if (!item) return;
+      const newDesc = prompt("Descrição do gasto:", item.description || "");
+      if (newDesc !== null) {
+        item.description = newDesc.trim() || null;
+        renderNotifications();
+      }
+    }
+
+    let toastTimer;
+    function showToast(text, showUndo = false) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      const undoBtn = toast.querySelector('.toast-btn');
+
+      toastText.textContent = text;
+      undoBtn.style.display = showUndo ? 'inline-block' : 'none';
+      toast.classList.add('show');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        hideToast();
+      }, 4000);
+    }
+
+    function hideToast() {
+      document.getElementById('toast').classList.remove('show');
+    }
+
+    function toggleTheme() {
+      const isDark = document.body.getAttribute('data-theme') === 'dark';
+      document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    }
+
+    function toggleFrame() {
+      const phone = document.getElementById('phoneContainer');
+      const isFlat = phone.classList.toggle('flat-mode');
+      document.getElementById('frameState').textContent = isFlat ? 'OFF' : 'ON';
+    }
+
+    // Initial render
+    renderNotifications();
+  </script>
+</body>
+</html>
