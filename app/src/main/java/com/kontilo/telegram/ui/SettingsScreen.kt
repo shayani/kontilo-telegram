@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kontilo.telegram.viewmodel.DEFAULT_CHAT_ID
+import com.kontilo.telegram.viewmodel.DEFAULT_FORUM_CHAT_ID
 import com.kontilo.telegram.viewmodel.DEFAULT_INSTRUCTION
 import com.kontilo.telegram.viewmodel.SettingsViewModel
 
@@ -26,6 +27,9 @@ fun SettingsScreen(
     val tokenInput by viewModel.tokenInput.collectAsStateWithLifecycle()
     val isTokenConfigured by viewModel.isTokenConfigured.collectAsStateWithLifecycle()
     val telegramChatId by viewModel.telegramChatId.collectAsStateWithLifecycle()
+    val forumModeEnabled by viewModel.forumModeEnabled.collectAsStateWithLifecycle()
+    val forumChatId by viewModel.forumChatId.collectAsStateWithLifecycle()
+    val testResult by viewModel.testResult.collectAsStateWithLifecycle()
 
     val scrollState = rememberScrollState()
 
@@ -156,6 +160,72 @@ fun SettingsScreen(
                             onClick = { viewModel.updateTelegramChatId(DEFAULT_CHAT_ID) }
                         ) {
                             Text("Restaurar Chat ID padrão ($DEFAULT_CHAT_ID)")
+                        }
+                    }
+                }
+            }
+
+            // Card: Modo tópico Jarbas
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("🧵 Modo tópico Jarbas", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Cada notificação cria um tópico novo na conversa privada com o agente Jarbas e a mensagem é entregue dentro dele. Neste modo use o token do bot que é dono da DM (shay_hermes_bot).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Enviar por tópicos")
+                        Switch(
+                            checked = forumModeEnabled,
+                            onCheckedChange = viewModel::updateForumModeEnabled
+                        )
+                    }
+
+                    if (forumModeEnabled) {
+                        OutlinedTextField(
+                            value = forumChatId,
+                            onValueChange = viewModel::updateForumChatId,
+                            label = { Text("Chat ID da DM do Jarbas") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+
+                        if (forumChatId != DEFAULT_FORUM_CHAT_ID) {
+                            Spacer(Modifier.height(4.dp))
+                            TextButton(
+                                onClick = { viewModel.updateForumChatId(DEFAULT_FORUM_CHAT_ID) }
+                            ) {
+                                Text("Restaurar Chat ID padrão ($DEFAULT_FORUM_CHAT_ID)")
+                            }
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Start,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Button(onClick = { viewModel.testDelivery(forumMode = true) }) {
+                                Text("Testar ciclo do tópico")
+                            }
+                        }
+
+                        testResult?.let {
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }

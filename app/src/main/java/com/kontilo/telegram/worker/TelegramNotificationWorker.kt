@@ -15,6 +15,8 @@ import com.kontilo.telegram.security.KeystoreTokenStorage
 import com.kontilo.telegram.service.TelegramMessageFormatter
 import com.kontilo.telegram.service.TelegramSendResult
 import com.kontilo.telegram.service.TelegramSender
+import com.kontilo.telegram.service.TelegramTopicResult
+import com.kontilo.telegram.service.TopicTitleBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,6 +42,9 @@ class TelegramNotificationWorker(
         val configDao = database.appConfigDao()
         val configuredChatId = configDao.getValue(TELEGRAM_CHAT_ID_KEY)
         val chatId = if (!configuredChatId.isNullOrBlank()) configuredChatId else DEFAULT_CHAT_ID
+
+        val forumModeEnabled = configDao.getValue(FORUM_MODE_ENABLED_KEY)?.toBooleanStrictOrNull() == true
+        val forumChatId = configDao.getValue(FORUM_CHAT_ID_KEY)?.trim().orEmpty().ifEmpty { DEFAULT_FORUM_CHAT_ID }
 
         val sender = TelegramSender()
 
@@ -69,7 +74,41 @@ class TelegramNotificationWorker(
                         description = notification.description
                     )
 
-                    when (val sendResult = sender.sendNotification(token, chatId, message)) {
+                    var sendTarget = chatId
+                    var messageThreadId: Long? = null
+
+                    if (forumModeEnabled) {
+                        val topicTitle = TopicTitleBuilder.build(
+                            appName = notification.appName,
+                            title = notification.title
+                        )
+
+                        when (val topicResult = sender.createTopic(token, forumChatId, topicTitle)) {
+                            is TelegramTopicResult.Success -> {
+                                messageThreadId = topicResult.threadId
+                                sendTarget = forumChatId
+                                dao.updateThreadId(notification.id, topicResult.threadId)
+                            }
+                            is TelegramTopicResult.TransientError -> {
+                                dao.releaseTelegramClaim(notification.id)
+                                Log.w(TAG, "Transient failure creating topic for ${notification.id} (code ${topicResult.statusCode}). Retrying later.")
+                                return@withContext Result.retry()
+                            }
+                            is TelegramTopicResult.PermanentError -> {
+                                dao.releaseTelegramClaim(notification.id)
+                                Log.e(TAG, "Permanent failure creating topic for ${notification.id} (code ${topicResult.statusCode}). Aborting run.")
+                                return@withContext Result.failure()
+                            }
+                        }
+                    }
+
+                    when (val sendResult = sender.sendNotification(
+                        token = token,
+                        chatId = sendTarget,
+                        text = message,
+                        messageThreadId = messageThreadId,
+                        disableNotification = forumModeEnabled
+                    )) {
                         is TelegramSendResult.Success -> {
                             dao.markTelegramSent(notification.id, System.currentTimeMillis())
                             Log.d(TAG, "Notification ${notification.id} marked as sent.")
@@ -109,6 +148,10 @@ class TelegramNotificationWorker(
         const val UNIQUE_WORK_NAME = "telegram-notification-forwarder"
         const val TELEGRAM_CHAT_ID_KEY = "telegram_chat_id"
         const val DEFAULT_CHAT_ID = "-5300160495"
+        const val FORUM_MODE_ENABLED_KEY = "forum_mode_enabled"
+        const val FORUM_CHAT_ID_KEY = "forum_chat_id"
+        /** DM com o usuário Fernando no bot shay_hermes_bot (modo tópicos). */
+        const val DEFAULT_FORUM_CHAT_ID = "130782955"
 
         fun enqueue(context: Context) {
             val constraints = Constraints.Builder()

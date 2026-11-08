@@ -15,7 +15,7 @@ import com.kontilo.telegram.data.db.entity.PendingNotification
 
 @Database(
     entities = [AppConfig::class, MonitoredApp::class, PendingNotification::class],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -63,6 +63,10 @@ abstract class AppDatabase : RoomDatabase() {
             )
         }
 
+        private val MIGRATION_6_7 = Migration(6, 7) { db ->
+            db.execSQL("ALTER TABLE `pending_notifications` ADD COLUMN `threadId` INTEGER DEFAULT NULL")
+        }
+
         fun getInstance(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -75,7 +79,8 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_3_4,
                     MIGRATION_4_5,
                     MIGRATION_3_5,
-                    MIGRATION_5_6
+                    MIGRATION_5_6,
+                    MIGRATION_6_7
                 )
                  .build().also { INSTANCE = it }
             }

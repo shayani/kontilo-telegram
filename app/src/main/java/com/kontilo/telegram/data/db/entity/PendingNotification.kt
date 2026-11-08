@@ -17,5 +17,6 @@ data class PendingNotification(
     val receivedAt: Long = System.currentTimeMillis(),
     val description: String? = null,
     val telegramSentAt: Long? = null,
-    val telegramSending: Boolean = false
+    val telegramSending: Boolean = false,
+    val threadId: Long? = null
 )

@@ -52,4 +52,13 @@ interface PendingNotificationDao {
 
     @Query("UPDATE pending_notifications SET telegramSentAt = :sentAt, telegramSending = 0 WHERE id = :id AND telegramSentAt IS NULL")
     suspend fun markTelegramSent(id: Long, sentAt: Long): Int
+
+    @Query("UPDATE pending_notifications SET threadId = :threadId WHERE id = :id")
+    suspend fun updateThreadId(id: Long, threadId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM pending_notifications WHERE telegramSentAt IS NULL")
+    suspend fun countUnsent(): Int
+
+    @Query("SELECT MAX(telegramSentAt) FROM pending_notifications WHERE telegramSentAt IS NOT NULL")
+    suspend fun lastSentAt(): Long?
 }

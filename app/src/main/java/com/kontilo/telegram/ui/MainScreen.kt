@@ -10,8 +10,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kontilo.telegram.BuildConfig
 import com.kontilo.telegram.service.NotificationForwarder
+import com.kontilo.telegram.viewmodel.MainViewModel
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -21,6 +26,15 @@ fun MainScreen(
     onNavigateToSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
+
+    val mainViewModel: MainViewModel = viewModel()
+    val health by mainViewModel.health.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        while (true) {
+            mainViewModel.refresh()
+            delay(30_000)
+        }
+    }
 
     val isListenerEnabled = remember {
         val cn = ComponentName(context, NotificationForwarder::class.java)
@@ -75,7 +89,41 @@ fun MainScreen(
                 }
             }
 
-            // Seção: Selecionar apps
+            // Seção: Saúde do envio
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("💓 Saúde do envio", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    val lastSentText = health.lastSentAt?.let { last ->
+                        val diffMs = System.currentTimeMillis() - last
+                        val minutes = diffMs / 60_000
+                        when {
+                            minutes < 1 -> "menos de 1 minuto"
+                            minutes < 60 -> "$minutes min"
+                            minutes < 24 * 60 -> "${minutes / 60} h"
+                            else -> "${minutes / (24 * 60)} dias"
+                        } + " atrás"
+                    } ?: "nunca"
+                    Text(
+                        "Último envio: $lastSentText",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        "Fila pendente: ${health.unsentCount}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    if (health.unsentCount > 0) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Itens aguardando rede/token — serão entregues automaticamente.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            // Seção: Apps monitorados
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("📱 Apps Monitorados", style = MaterialTheme.typography.titleMedium)
