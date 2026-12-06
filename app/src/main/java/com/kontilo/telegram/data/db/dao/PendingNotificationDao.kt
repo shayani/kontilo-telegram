@@ -45,19 +45,20 @@ interface PendingNotificationDao {
     suspend fun getUnsent(): List<PendingNotification>
 
     @Query("UPDATE pending_notifications SET telegramSending = 1 WHERE id = :id AND telegramSentAt IS NULL AND telegramSending = 0")
-    suspend fun claimForTelegram(id: Long): Int
+    suspend fun claimForSend(id: Long): Int
 
     @Query("UPDATE pending_notifications SET telegramSending = 0 WHERE id = :id AND telegramSentAt IS NULL")
-    suspend fun releaseTelegramClaim(id: Long): Int
+    suspend fun releaseClaim(id: Long): Int
 
     @Query("UPDATE pending_notifications SET telegramSending = 0 WHERE telegramSentAt IS NULL")
-    suspend fun releaseAllTelegramClaims(): Int
+    suspend fun releaseAllClaims(): Int
 
-    @Query("UPDATE pending_notifications SET telegramSentAt = :sentAt, telegramSending = 0 WHERE id = :id AND telegramSentAt IS NULL")
-    suspend fun markTelegramSent(id: Long, sentAt: Long): Int
+    @Query("UPDATE pending_notifications SET telegramSentAt = :sentAt, telegramSending = 0, lastError = NULL WHERE id = :id AND telegramSentAt IS NULL")
+    suspend fun markSent(id: Long, sentAt: Long): Int
 
-    @Query("UPDATE pending_notifications SET threadId = :threadId WHERE id = :id")
-    suspend fun updateThreadId(id: Long, threadId: Long): Int
+    /** Item pendente mais antigo (null se a fila está vazia). Base do alerta de 1 hora. */
+    @Query("SELECT * FROM pending_notifications WHERE telegramSentAt IS NULL ORDER BY receivedAt ASC LIMIT 1")
+    suspend fun oldestPending(): PendingNotification?
 
     @Query("SELECT COUNT(*) FROM pending_notifications WHERE telegramSentAt IS NULL")
     suspend fun countUnsent(): Int

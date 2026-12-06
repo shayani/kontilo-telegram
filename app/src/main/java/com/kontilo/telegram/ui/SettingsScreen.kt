@@ -11,9 +11,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kontilo.telegram.viewmodel.DEFAULT_CHAT_ID
-import com.kontilo.telegram.viewmodel.DEFAULT_FORUM_CHAT_ID
-import com.kontilo.telegram.viewmodel.DEFAULT_INSTRUCTION
+import com.kontilo.telegram.viewmodel.DEFAULT_WEBHOOK_URL
 import com.kontilo.telegram.viewmodel.SettingsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -22,14 +20,11 @@ fun SettingsScreen(
     onBack: () -> Unit,
     viewModel: SettingsViewModel = viewModel()
 ) {
-    val instruction by viewModel.instruction.collectAsStateWithLifecycle()
-    val saved by viewModel.saved.collectAsStateWithLifecycle()
-    val tokenInput by viewModel.tokenInput.collectAsStateWithLifecycle()
-    val isTokenConfigured by viewModel.isTokenConfigured.collectAsStateWithLifecycle()
-    val telegramChatId by viewModel.telegramChatId.collectAsStateWithLifecycle()
-    val forumModeEnabled by viewModel.forumModeEnabled.collectAsStateWithLifecycle()
-    val forumChatId by viewModel.forumChatId.collectAsStateWithLifecycle()
+    val webhookUrl by viewModel.webhookUrl.collectAsStateWithLifecycle()
+    val secretInput by viewModel.secretInput.collectAsStateWithLifecycle()
+    val isSecretConfigured by viewModel.isSecretConfigured.collectAsStateWithLifecycle()
     val testResult by viewModel.testResult.collectAsStateWithLifecycle()
+    val saved by viewModel.saved.collectAsStateWithLifecycle()
 
     val scrollState = rememberScrollState()
 
@@ -51,62 +46,20 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Card 1: Instrução para o Jarbas (Compartilhamento manual)
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        "📝 Instrução para o Jarbas",
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    Text("🔗 Webhook do Hermes", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Este texto será inserido no início de toda mensagem compartilhada manualmente com o Jarbas.",
+                        "Cada notificação é enviada assinada ao webhook do Jarbas. O envio ao Telegram foi removido: o agente responde no grupo Kontilo. O segredo fica criptografado no Android Keystore.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(12.dp))
 
-                    OutlinedTextField(
-                        value = instruction,
-                        onValueChange = viewModel::updateInstruction,
-                        label = { Text("Instrução") },
-                        placeholder = { Text("Digite a instrução para o Jarbas...") },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp),
-                        maxLines = 8
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(
-                            onClick = { viewModel.updateInstruction(DEFAULT_INSTRUCTION) }
-                        ) {
-                            Text("Restaurar padrão")
-                        }
-                    }
-                }
-            }
-
-            // Card 2: Envio automático ao Telegram
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("🤖 Telegram automático", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "As notificações novas salvas localmente serão enviadas automaticamente ao grupo Telegram via WorkManager em segundo plano. O token fica criptografado com uma chave no Android Keystore.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(12.dp))
-
-                    // Status do Token
                     Surface(
-                        color = if (isTokenConfigured) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+                        color = if (isSecretConfigured) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.errorContainer,
                         shape = MaterialTheme.shapes.small,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -118,14 +71,15 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isTokenConfigured) "🔒 Token configurado (Keystore)" else "⚠️ Token não configurado",
+                                text = if (isSecretConfigured) "🔒 Segredo configurado (Keystore)"
+                                else "⚠️ Segredo não configurado",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (isTokenConfigured) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                                color = if (isSecretConfigured)
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.onErrorContainer
                             )
-                            if (isTokenConfigured) {
-                                TextButton(onClick = viewModel::clearToken) {
-                                    Text("Limpar")
-                                }
+                            if (isSecretConfigured) {
+                                TextButton(onClick = viewModel::clearSecret) { Text("Limpar") }
                             }
                         }
                     }
@@ -133,11 +87,16 @@ fun SettingsScreen(
                     Spacer(Modifier.height(12.dp))
 
                     OutlinedTextField(
-                        value = tokenInput,
-                        onValueChange = viewModel::updateTokenInput,
-                        label = { Text(if (isTokenConfigured) "Alterar token do bot" else "Token do bot Telegram") },
+                        value = secretInput,
+                        onValueChange = viewModel::updateSecretInput,
+                        label = {
+                            Text(if (isSecretConfigured) "Alterar segredo" else "Segredo do webhook")
+                        },
                         placeholder = {
-                            Text(if (isTokenConfigured) "•••••••• (deixe em branco para manter)" else "123456789:ABCdef...")
+                            Text(
+                                if (isSecretConfigured) "•••••••• (deixe em branco para manter)"
+                                else "segredo HMAC combinado com o Hermes"
+                            )
                         },
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
@@ -147,91 +106,43 @@ fun SettingsScreen(
                     Spacer(Modifier.height(12.dp))
 
                     OutlinedTextField(
-                        value = telegramChatId,
-                        onValueChange = viewModel::updateTelegramChatId,
-                        label = { Text("Chat ID do grupo Telegram") },
+                        value = webhookUrl,
+                        onValueChange = viewModel::updateWebhookUrl,
+                        label = { Text("URL do webhook") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
 
-                    if (telegramChatId != DEFAULT_CHAT_ID) {
+                    if (webhookUrl != DEFAULT_WEBHOOK_URL) {
                         Spacer(Modifier.height(4.dp))
-                        TextButton(
-                            onClick = { viewModel.updateTelegramChatId(DEFAULT_CHAT_ID) }
-                        ) {
-                            Text("Restaurar Chat ID padrão ($DEFAULT_CHAT_ID)")
+                        TextButton(onClick = { viewModel.updateWebhookUrl(DEFAULT_WEBHOOK_URL) }) {
+                            Text("Restaurar URL padrão")
                         }
                     }
-                }
-            }
 
-            // Card: Modo tópico Jarbas
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("🧵 Modo tópico Jarbas", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Cada notificação cria um tópico novo na conversa privada com o agente Jarbas e a mensagem é entregue dentro dele. Neste modo use o token do bot que é dono da DM (shay_hermes_bot).",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                     Spacer(Modifier.height(12.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.Start,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Enviar por tópicos")
-                        Switch(
-                            checked = forumModeEnabled,
-                            onCheckedChange = viewModel::updateForumModeEnabled
-                        )
+                        Button(onClick = viewModel::testDelivery) {
+                            Text("Enviar teste")
+                        }
                     }
 
-                    if (forumModeEnabled) {
-                        OutlinedTextField(
-                            value = forumChatId,
-                            onValueChange = viewModel::updateForumChatId,
-                            label = { Text("Chat ID da DM do Jarbas") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true
-                        )
-
-                        if (forumChatId != DEFAULT_FORUM_CHAT_ID) {
-                            Spacer(Modifier.height(4.dp))
-                            TextButton(
-                                onClick = { viewModel.updateForumChatId(DEFAULT_FORUM_CHAT_ID) }
-                            ) {
-                                Text("Restaurar Chat ID padrão ($DEFAULT_FORUM_CHAT_ID)")
-                            }
-                        }
-
+                    testResult?.let {
                         Spacer(Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Start,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Button(onClick = { viewModel.testDelivery(forumMode = true) }) {
-                                Text("Testar ciclo do tópico")
-                            }
-                        }
-
-                        testResult?.let {
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
 
-            // Save Action
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -245,41 +156,8 @@ fun SettingsScreen(
                     )
                     Spacer(Modifier.width(12.dp))
                 }
-                Button(
-                    onClick = viewModel::save,
-                    enabled = instruction.isNotBlank()
-                ) {
+                Button(onClick = viewModel::save) {
                     Text("Salvar alterações")
-                }
-            }
-
-            // Card 3: Prévia da instrução
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        "🔍 Prévia do compartilhamento manual",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(Modifier.height(8.dp))
-
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                instruction.take(200) + if (instruction.length > 200) "..." else "",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                            Text(
-                                "📋 Notificações pendentes — 17/06 14:30\nTotal: 2\n\n📬 *App*\n**Título**\nTexto da notificação",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
                 }
             }
         }

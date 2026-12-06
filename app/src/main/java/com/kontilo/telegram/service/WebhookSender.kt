@@ -4,7 +4,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONObject
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.TimeUnit
@@ -19,10 +18,15 @@ sealed class WebhookResult {
 
 class WebhookSender(private val client: OkHttpClient = OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build()) {
     fun send(url: String, secret: String, eventId: String, appName: String, receivedAt: Long, title: String, text: String): WebhookResult {
-        val body = JSONObject().apply {
-            put("event_type", "kontilo-notification"); put("event_id", eventId); put("source", appName)
-            put("received_at", receivedAt); put("telegram_thread_id", 0); put("title", title); put("text", text)
-        }.toString()
+        val body = buildJson(
+            "event_type" to "kontilo-notification",
+            "event_id" to eventId,
+            "source" to appName,
+            "received_at" to receivedAt,
+            "telegram_thread_id" to 0,
+            "title" to title,
+            "text" to text
+        )
         val timestamp = (System.currentTimeMillis() / 1000).toString()
         val request = Request.Builder().url(url).header("X-GitHub-Event", "kontilo-notification")
             .header("X-Webhook-Timestamp", timestamp).header("X-Webhook-Signature-V2", sign(secret, timestamp, body))
@@ -38,6 +42,33 @@ class WebhookSender(private val client: OkHttpClient = OkHttpClient.Builder().ca
     }
 
     companion object {
+        /**
+         * Serializa o corpo JSON manualmente: `org.json` é stub nos testes unitários do Android,
+         * então usar JSONObject quebraria a verificação da assinatura.
+         */
+        internal fun buildJson(vararg pairs: Pair<String, Any>): String =
+            pairs.joinToString(prefix = "{", postfix = "}") { (key, value) ->
+                "\"" + escape(key) + "\":" + when (value) {
+                    is Number, is Boolean -> value.toString()
+                    else -> "\"" + escape(value.toString()) + "\""
+                }
+            }
+
+        private fun escape(raw: String): String {
+            val sb = StringBuilder(raw.length + 8)
+            for (ch in raw) {
+                when (ch) {
+                    '\\' -> sb.append("\\\\")
+                    '"' -> sb.append("\\\"")
+                    '\n' -> sb.append("\\n")
+                    '\r' -> sb.append("\\r")
+                    '\t' -> sb.append("\\t")
+                    else -> if (ch < ' ') sb.append(String.format("\\u%04x", ch.code)) else sb.append(ch)
+                }
+            }
+            return sb.toString()
+        }
+
         fun sign(secret: String, timestamp: String, body: String): String {
             val mac = Mac.getInstance("HmacSHA256")
             mac.init(SecretKeySpec(secret.toByteArray(StandardCharsets.UTF_8), "HmacSHA256"))
