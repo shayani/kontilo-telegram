@@ -3,7 +3,7 @@ package com.kontilo.telegram
 import android.app.Application
 import com.kontilo.telegram.data.db.AppDatabase
 import com.kontilo.telegram.security.KeystoreTokenStorage
-import com.kontilo.telegram.worker.TelegramNotificationWorker
+import com.kontilo.telegram.worker.WebhookNotificationWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,8 +26,8 @@ class KontiloTelegramApp : Application() {
                 configDao.deleteValue(LEGACY_TOKEN_KEY)
             }
 
-            if (tokenStorage.isTokenConfigured()) {
-                TelegramNotificationWorker.enqueue(this@KontiloTelegramApp)
+            if (tokenStorage.isWebhookSecretConfigured()) {
+                WebhookNotificationWorker.enqueue(this@KontiloTelegramApp)
             }
         }
     }

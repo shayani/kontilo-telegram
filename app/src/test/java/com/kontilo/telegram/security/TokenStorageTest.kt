@@ -7,6 +7,7 @@ class TokenStorageTest {
 
     class InMemoryTokenStorage : TokenStorage {
         private var storedToken: String? = null
+        private var storedSecret: String? = null
 
         override fun getToken(): String? = storedToken
 
@@ -24,6 +25,15 @@ class TokenStorageTest {
         }
 
         override fun isTokenConfigured(): Boolean = !storedToken.isNullOrBlank()
+
+        override fun getWebhookSecret(): String? = storedSecret
+
+        override fun saveWebhookSecret(secret: String?) {
+            val trimmed = secret?.trim()
+            storedSecret = if (trimmed.isNullOrBlank()) null else trimmed
+        }
+
+        override fun isWebhookSecretConfigured(): Boolean = !storedSecret.isNullOrBlank()
     }
 
     @Test

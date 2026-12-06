@@ -17,6 +17,11 @@ interface TokenStorage {
     fun saveToken(token: String?)
     fun clearToken()
     fun isTokenConfigured(): Boolean
+
+    /** Segredo HMAC do webhook do Hermes (independente do token do Telegram). */
+    fun getWebhookSecret(): String?
+    fun saveWebhookSecret(secret: String?)
+    fun isWebhookSecretConfigured(): Boolean
 }
 
 class KeystoreTokenStorage(private val context: Context) : TokenStorage {
@@ -28,6 +33,8 @@ class KeystoreTokenStorage(private val context: Context) : TokenStorage {
         private const val PREFS_NAME = "kontilo_secure_prefs"
         private const val PREF_ENCRYPTED_TOKEN = "enc_token"
         private const val PREF_IV = "enc_iv"
+        private const val PREF_ENCRYPTED_WEBHOOK = "enc_webhook_secret"
+        private const val PREF_WEBHOOK_IV = "enc_webhook_iv"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val GCM_TAG_LENGTH = 128
     }
@@ -115,4 +122,54 @@ class KeystoreTokenStorage(private val context: Context) : TokenStorage {
     override fun isTokenConfigured(): Boolean {
         return !getToken().isNullOrBlank()
     }
+
+    // --- Segredo HMAC do webhook ---
+
+    @Synchronized
+    override fun getWebhookSecret(): String? {
+        val encryptedBase64 = prefs.getString(PREF_ENCRYPTED_WEBHOOK, null) ?: return null
+        val ivBase64 = prefs.getString(PREF_WEBHOOK_IV, null) ?: return null
+        return try {
+            val key = getOrCreateKey()
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                key,
+                GCMParameterSpec(GCM_TAG_LENGTH, Base64.getDecoder().decode(ivBase64))
+            )
+            String(
+                cipher.doFinal(Base64.getDecoder().decode(encryptedBase64)),
+                Charsets.UTF_8
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to decrypt webhook secret: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    @Synchronized
+    override fun saveWebhookSecret(secret: String?) {
+        val trimmed = secret?.trim()
+        if (trimmed.isNullOrBlank()) {
+            prefs.edit {
+                remove(PREF_ENCRYPTED_WEBHOOK)
+                remove(PREF_WEBHOOK_IV)
+            }
+            return
+        }
+        try {
+            val key = getOrCreateKey()
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+            val ciphertext = cipher.doFinal(trimmed.toByteArray(Charsets.UTF_8))
+            prefs.edit {
+                putString(PREF_ENCRYPTED_WEBHOOK, Base64.getEncoder().encodeToString(ciphertext))
+                putString(PREF_WEBHOOK_IV, Base64.getEncoder().encodeToString(cipher.iv))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to encrypt webhook secret: ${e.javaClass.simpleName}")
+        }
+    }
+
+    override fun isWebhookSecretConfigured(): Boolean = !getWebhookSecret().isNullOrBlank()
 }

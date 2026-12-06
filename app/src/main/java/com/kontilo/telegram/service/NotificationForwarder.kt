@@ -8,7 +8,7 @@ import android.util.Log
 import androidx.room.withTransaction
 import com.kontilo.telegram.data.db.AppDatabase
 import com.kontilo.telegram.data.db.entity.PendingNotification
-import com.kontilo.telegram.worker.TelegramNotificationWorker
+import com.kontilo.telegram.worker.WebhookNotificationWorker
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -16,8 +16,8 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * NotificationListenerService: collects notifications from monitored apps and verified Itaú WhatsApp.
- * Saves locally into Room and dispatches Telegram queue via WorkManager.
+ * NotificationListenerService: coleta notificações dos apps monitorados e do WhatsApp verificado do Itaú.
+ * Salva localmente no Room e dispara o envio ao webhook do Hermes via WorkManager.
  */
 class NotificationForwarder : NotificationListenerService() {
 
@@ -99,8 +99,8 @@ class NotificationForwarder : NotificationListenerService() {
                         return@withLock
                     }
 
-                    // Enqueue background delivery via WorkManager only after the transaction commits.
-                    TelegramNotificationWorker.enqueue(applicationContext)
+                    // Enfileira a entrega ao webhook somente depois do commit da transação.
+                    WebhookNotificationWorker.enqueue(applicationContext)
                     Log.d(TAG, "Saved and queued notification $notificationId: [$appName] $title")
                 }
             } catch (e: Exception) {

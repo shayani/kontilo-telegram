@@ -7,44 +7,31 @@ import com.kontilo.telegram.data.db.AppDatabase
 import com.kontilo.telegram.data.db.entity.AppConfig
 import com.kontilo.telegram.security.KeystoreTokenStorage
 import com.kontilo.telegram.security.TokenStorage
-import com.kontilo.telegram.service.TelegramSendResult
-import com.kontilo.telegram.service.TelegramSender
-import com.kontilo.telegram.service.TelegramTopicResult
-import com.kontilo.telegram.worker.TelegramNotificationWorker
+import com.kontilo.telegram.service.WebhookResult
+import com.kontilo.telegram.service.WebhookSender
+import com.kontilo.telegram.worker.WebhookNotificationWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-const val DEFAULT_INSTRUCTION = "Jarbas, estas são notificações de gasto. Processe cada uma no Kontilo usando as skills do kontilo-telegram. Obrigado!"
-const val DEFAULT_CHAT_ID = TelegramNotificationWorker.DEFAULT_CHAT_ID
-const val DEFAULT_FORUM_CHAT_ID = TelegramNotificationWorker.DEFAULT_FORUM_CHAT_ID
+const val DEFAULT_WEBHOOK_URL = WebhookNotificationWorker.DEFAULT_WEBHOOK_URL
 
 class SettingsViewModel(
     application: Application
 ) : AndroidViewModel(application) {
 
     private val tokenStorage: TokenStorage = KeystoreTokenStorage(application)
-
     private val db = AppDatabase.getInstance(application)
     private val configDao = db.appConfigDao()
 
-    private val _instruction = MutableStateFlow(DEFAULT_INSTRUCTION)
-    val instruction: StateFlow<String> = _instruction.asStateFlow()
+    private val _webhookUrl = MutableStateFlow(DEFAULT_WEBHOOK_URL)
+    val webhookUrl: StateFlow<String> = _webhookUrl.asStateFlow()
 
-    private val _tokenInput = MutableStateFlow("")
-    val tokenInput: StateFlow<String> = _tokenInput.asStateFlow()
+    private val _secretInput = MutableStateFlow("")
+    val secretInput: StateFlow<String> = _secretInput.asStateFlow()
 
-    private val _isTokenConfigured = MutableStateFlow(false)
-    val isTokenConfigured: StateFlow<Boolean> = _isTokenConfigured.asStateFlow()
-
-    private val _telegramChatId = MutableStateFlow(DEFAULT_CHAT_ID)
-    val telegramChatId: StateFlow<String> = _telegramChatId.asStateFlow()
-
-    private val _forumModeEnabled = MutableStateFlow(false)
-    val forumModeEnabled: StateFlow<Boolean> = _forumModeEnabled.asStateFlow()
-
-    private val _forumChatId = MutableStateFlow(DEFAULT_FORUM_CHAT_ID)
-    val forumChatId: StateFlow<String> = _forumChatId.asStateFlow()
+    private val _isSecretConfigured = MutableStateFlow(false)
+    val isSecretConfigured: StateFlow<Boolean> = _isSecretConfigured.asStateFlow()
 
     private val _testResult = MutableStateFlow<String?>(null)
     val testResult: StateFlow<String?> = _testResult.asStateFlow()
@@ -58,155 +45,76 @@ class SettingsViewModel(
 
     private fun load() {
         viewModelScope.launch {
-            val stored = configDao.getValue("share_instruction")
-            if (stored != null) {
-                _instruction.value = stored
-            } else {
-                configDao.setValue(AppConfig("share_instruction", DEFAULT_INSTRUCTION))
-            }
-
-            // Chat ID configuration
-            val storedChatId = configDao.getValue("telegram_chat_id")
-            _telegramChatId.value = if (!storedChatId.isNullOrBlank()) storedChatId else DEFAULT_CHAT_ID
-
-            // Forum (topic) mode configuration
-            _forumModeEnabled.value = configDao.getValue("forum_mode_enabled") == "true"
-            val storedForumChatId = configDao.getValue("forum_chat_id")
-            _forumChatId.value = if (!storedForumChatId.isNullOrBlank()) storedForumChatId else DEFAULT_FORUM_CHAT_ID
-
-            // Token migration & status check
-            val legacyRoomToken = configDao.getValue("telegram_bot_token")
-            if (!legacyRoomToken.isNullOrBlank()) {
-                if (!tokenStorage.isTokenConfigured()) {
-                    tokenStorage.saveToken(legacyRoomToken)
-                }
-                // Purge plaintext token from Room SQLite
-                configDao.deleteValue("telegram_bot_token")
-            }
-
-            _isTokenConfigured.value = tokenStorage.isTokenConfigured()
+            val storedUrl = configDao.getValue(WebhookNotificationWorker.WEBHOOK_URL_KEY)
+            _webhookUrl.value = if (!storedUrl.isNullOrBlank()) storedUrl else DEFAULT_WEBHOOK_URL
+            _isSecretConfigured.value = tokenStorage.isWebhookSecretConfigured()
         }
     }
 
-    fun updateInstruction(text: String) {
-        _instruction.value = text
+    fun updateWebhookUrl(text: String) {
+        _webhookUrl.value = text
         _saved.value = false
     }
 
-    fun updateTokenInput(text: String) {
-        _tokenInput.value = text
-        _saved.value = false
-    }
-
-    fun updateTelegramChatId(text: String) {
-        _telegramChatId.value = text
-        _saved.value = false
-    }
-
-    fun updateForumModeEnabled(enabled: Boolean) {
-        _forumModeEnabled.value = enabled
-        _saved.value = false
-    }
-
-    fun updateForumChatId(text: String) {
-        _forumChatId.value = text
+    fun updateSecretInput(text: String) {
+        _secretInput.value = text
         _saved.value = false
     }
 
     /**
-     * Runs the full delivery cycle against the API: createForumTopic + sendMessage.
-     * Uses the current unsaved inputs (forum mode must be enabled) or falls back to
-     * the current normal chat. Result feedback is non-sensitive (token redacted).
+     * Envia um evento de teste ao webhook configurado, sem gravar nada na fila.
+     * O retorno é não sensível: o segredo nunca aparece na mensagem.
      */
-    fun testDelivery(forumMode: Boolean) {
+    fun testDelivery() {
         viewModelScope.launch(Dispatchers.IO) {
-            val token = tokenStorage.getToken()
-            if (token.isNullOrBlank()) {
-                _testResult.value = "⚠️ Configure e salve o token do bot primeiro."
+            val secret = _secretInput.value.trim()
+                .ifBlank { tokenStorage.getWebhookSecret().orEmpty() }
+            if (secret.isBlank()) {
+                _testResult.value = "Configure e salve o segredo do webhook primeiro."
                 return@launch
             }
 
-            val chatId = if (forumMode) _forumChatId.value.trim() else _telegramChatId.value.trim()
+            val url = _webhookUrl.value.trim().ifEmpty { DEFAULT_WEBHOOK_URL }
             val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
                 .format(java.util.Date())
-            val sender = TelegramSender()
 
-            if (forumMode) {
-                val topicTitle = "✅ Kontilo — teste $time"
-                when (val topic = sender.createTopic(token, chatId, topicTitle)) {
-                    is TelegramTopicResult.Success -> {
-                        when (val send = sender.sendNotification(
-                            token = token,
-                            chatId = chatId,
-                            text = "🧪 Teste do kontilo-telegram ($time). Ciclo tópico + mensagem OK.",
-                            messageThreadId = topic.threadId,
-                            disableNotification = true
-                        )) {
-                            is TelegramSendResult.Success ->
-                                _testResult.value = "✅ Tópico criado e mensagem enviada (thread ${topic.threadId})."
-                            is TelegramSendResult.TransientError ->
-                                _testResult.value = "⚠️ Tópico criado, falha na mensagem: ${send.statusCode}"
-                            is TelegramSendResult.PermanentError ->
-                                _testResult.value = "❌ Tópico criado, mensagem recusada: ${send.statusCode}"
-                        }
-                    }
-                    is TelegramTopicResult.TransientError ->
-                        _testResult.value = "⚠️ Falha transitória ao criar tópico: ${topic.statusCode}"
-                    is TelegramTopicResult.PermanentError ->
-                        _testResult.value = "❌ Falha ao criar tópico: ${topic.statusCode} (chat correto? bot é dono da DM?)"
-                }
-            } else {
-                when (val send = sender.sendNotification(
-                    token = token,
-                    chatId = chatId,
-                    text = "🧪 Teste do kontilo-telegram ($time).",
-                )) {
-                    is TelegramSendResult.Success ->
-                        _testResult.value = "✅ Mensagem de teste enviada."
-                    is TelegramSendResult.TransientError ->
-                        _testResult.value = "⚠️ Falha transitória: ${send.statusCode}"
-                    is TelegramSendResult.PermanentError ->
-                        _testResult.value = "❌ Falha permanente: ${send.statusCode}"
-                }
+            when (val result = WebhookSender().send(
+                url = url,
+                secret = secret,
+                eventId = java.util.UUID.randomUUID().toString(),
+                appName = "Teste",
+                receivedAt = System.currentTimeMillis(),
+                title = "Teste do app ($time)",
+                text = "Evento de teste do kontilo-telegram. Não há valor, conta ou estabelecimento."
+            )) {
+                WebhookResult.Accepted -> _testResult.value = "Aceito pelo Hermes (202)."
+                is WebhookResult.Transient -> _testResult.value = "Falha transitória: ${result.detail}"
+                is WebhookResult.Permanent -> _testResult.value = "Recusado: ${result.detail}"
             }
         }
     }
 
-    fun clearToken() {
-        tokenStorage.clearToken()
-        _tokenInput.value = ""
-        _isTokenConfigured.value = false
+    fun clearSecret() {
+        tokenStorage.saveWebhookSecret(null)
+        _secretInput.value = ""
+        _isSecretConfigured.value = false
         _saved.value = false
-        viewModelScope.launch {
-            configDao.deleteValue("telegram_bot_token")
-        }
     }
 
     fun save() {
         viewModelScope.launch {
-            configDao.setValue(AppConfig("share_instruction", _instruction.value))
+            val urlToSave = _webhookUrl.value.trim().ifEmpty { DEFAULT_WEBHOOK_URL }
+            configDao.setValue(AppConfig(WebhookNotificationWorker.WEBHOOK_URL_KEY, urlToSave))
 
-            val chatIdToSave = _telegramChatId.value.trim().ifEmpty { DEFAULT_CHAT_ID }
-            configDao.setValue(AppConfig("telegram_chat_id", chatIdToSave))
-
-            val forumChatToSave = _forumChatId.value.trim().ifEmpty { DEFAULT_FORUM_CHAT_ID }
-            configDao.setValue(AppConfig("forum_chat_id", forumChatToSave))
-            configDao.setValue(AppConfig("forum_mode_enabled", _forumModeEnabled.value.toString()))
-
-            if (_tokenInput.value.isNotBlank()) {
-                tokenStorage.saveToken(_tokenInput.value.trim())
-                _tokenInput.value = ""
+            if (_secretInput.value.isNotBlank()) {
+                tokenStorage.saveWebhookSecret(_secretInput.value.trim())
+                _secretInput.value = ""
             }
 
-            // Ensure Room never holds plaintext token
-            configDao.deleteValue("telegram_bot_token")
+            _isSecretConfigured.value = tokenStorage.isWebhookSecretConfigured()
 
-            val configured = tokenStorage.isTokenConfigured()
-            _isTokenConfigured.value = configured
-
-            // Trigger worker to process any backlog if token is ready
-            if (configured) {
-                TelegramNotificationWorker.enqueue(getApplication())
+            if (_isSecretConfigured.value) {
+                WebhookNotificationWorker.enqueue(getApplication())
             }
 
             _saved.value = true

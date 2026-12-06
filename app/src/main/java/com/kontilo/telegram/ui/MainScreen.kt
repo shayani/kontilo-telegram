@@ -146,8 +146,8 @@ fun MainScreen(
                     Text("📋 Notificações Coletadas", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Revise, remova o que não interessa e compartilhe com o Jarbas " +
-                        "via Telegram usando o botão \"📤 Enviar\".",
+                        "Revise, descarte o que não interessa e envie ao Jarbas pelo webhook. " +
+                        "Um item só sai da lista quando o Hermes confirma o recebimento.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -166,8 +166,8 @@ fun MainScreen(
                     Text(
                         "1. Mantenha o acesso a notificações ativado\n" +
                         "2. Selecione os apps que deseja monitorar\n" +
-                        "3. Notificações são coletadas automaticamente\n" +
-                        "4. Em \"Notificações Coletadas\", revise e remova o que não serve\n" +
+                        "3. Notificações são coletadas automaticamente e enviadas ao Hermes\n" +
+                        "4. Em \"Notificações Coletadas\", revise o que não chegou e descarte o resto\n" +
                         "5. Toque em \"📤 Enviar\" e escolha Telegram\n" +
                         "6. Envie para o Jarbas (chat @shay_hermes_bot)\n" +
                         "7. Ele registra os gastos no Kontilo e confirma",

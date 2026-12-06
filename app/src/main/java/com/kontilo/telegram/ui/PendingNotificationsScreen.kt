@@ -1,6 +1,5 @@
 package com.kontilo.telegram.ui
 
-import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,8 +23,8 @@ fun PendingNotificationsScreen(
     viewModel: PendingNotificationsViewModel = viewModel()
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
+    val pending by viewModel.pending.collectAsStateWithLifecycle()
     val isEmpty by viewModel.isEmpty.collectAsStateWithLifecycle()
-    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -61,24 +59,19 @@ fun PendingNotificationsScreen(
             }
         } else {
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-                // Action buttons row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Share button
                     Button(
-                        onClick = {
-                            val intent = viewModel.createShareIntent()
-                            context.startActivity(
-                                Intent.createChooser(intent, "Enviar notificações")
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
+                        onClick = { viewModel.sendNow() },
+                        modifier = Modifier.weight(1f),
+                        enabled = pending.isNotEmpty()
                     ) {
-                        Text("📤 Enviar (${items.size})")
+                        Text("Enviar agora (${pending.size})")
                     }
 
                     // Clear button
@@ -108,9 +101,11 @@ fun PendingNotificationsScreen(
                             text = item.text,
                             time = item.formattedTime,
                             description = item.description,
-                            isTelegramSent = item.telegramSentAt != null,
+                            isSent = item.sent,
+                            lastError = item.lastError,
                             onRemove = { viewModel.remove(item.id) },
-                            onSaveDescription = { desc -> viewModel.updateDescription(item.id, desc) }
+                            onSaveDescription = { desc -> viewModel.updateDescription(item.id, desc) },
+                            onRetry = { viewModel.sendNow(item.id) }
                         )
                     }
                 }
@@ -126,9 +121,11 @@ private fun NotificationCard(
     text: String,
     time: String,
     description: String? = null,
-    isTelegramSent: Boolean = false,
+    isSent: Boolean = false,
+    lastError: String? = null,
     onRemove: () -> Unit,
-    onSaveDescription: (String?) -> Unit
+    onSaveDescription: (String?) -> Unit,
+    onRetry: () -> Unit
 ) {
     var editingDesc by remember { mutableStateOf(false) }
     var descText by remember(description) { mutableStateOf(description ?: "") }
@@ -161,10 +158,10 @@ private fun NotificationCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (isTelegramSent) {
+                    if (isSent) {
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            "✅ Telegram",
+                            "✅ Enviado",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -197,6 +194,22 @@ private fun NotificationCard(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(10.dp)
                 )
+            }
+
+            if (!lastError.isNullOrBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "⚠️ $lastError",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
             }
 
             // ── Description display (quando já existe descrição salva) ──
@@ -281,13 +294,23 @@ private fun NotificationCard(
                             descText = description ?: ""
                             editingDesc = true
                         },
-                        modifier = Modifier.weight(1.2f),
+                        modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            if (description.isNullOrBlank()) "📝 Anotar gasto" else "✏️ Alterar nota",
+                            if (description.isNullOrBlank()) "📝 Anotar" else "✏️ Nota",
                             style = MaterialTheme.typography.labelMedium
                         )
+                    }
+
+                    if (!isSent) {
+                        OutlinedButton(
+                            onClick = onRetry,
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                        ) {
+                            Text("Tentar", style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
             }
