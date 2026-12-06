@@ -18,5 +18,7 @@ data class PendingNotification(
     val description: String? = null,
     val telegramSentAt: Long? = null,
     val telegramSending: Boolean = false,
-    val threadId: Long? = null
+    val threadId: Long? = null,
+    val eventId: String = java.util.UUID.randomUUID().toString(),
+    val lastError: String? = null
 )

@@ -38,6 +38,9 @@ interface PendingNotificationDao {
     @Query("UPDATE pending_notifications SET description = :description WHERE id = :id")
     suspend fun updateDescription(id: Long, description: String?)
 
+    @Query("UPDATE pending_notifications SET lastError = :error WHERE id = :id")
+    suspend fun setLastError(id: Long, error: String?)
+
     @Query("SELECT * FROM pending_notifications WHERE telegramSentAt IS NULL AND telegramSending = 0 ORDER BY receivedAt ASC")
     suspend fun getUnsent(): List<PendingNotification>
 
