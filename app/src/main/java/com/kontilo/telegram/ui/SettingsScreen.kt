@@ -11,6 +11,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kontilo.telegram.service.ShareMessageFormatter
+import com.kontilo.telegram.service.ShareableNotification
+import com.kontilo.telegram.viewmodel.DEFAULT_INSTRUCTION
 import com.kontilo.telegram.viewmodel.DEFAULT_WEBHOOK_URL
 import com.kontilo.telegram.viewmodel.SettingsViewModel
 
@@ -20,6 +23,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     viewModel: SettingsViewModel = viewModel()
 ) {
+    val instruction by viewModel.instruction.collectAsStateWithLifecycle()
     val webhookUrl by viewModel.webhookUrl.collectAsStateWithLifecycle()
     val secretInput by viewModel.secretInput.collectAsStateWithLifecycle()
     val isSecretConfigured by viewModel.isSecretConfigured.collectAsStateWithLifecycle()
@@ -143,6 +147,49 @@ fun SettingsScreen(
                 }
             }
 
+            // Card: Instrução para compartilhamento manual
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        "📝 Instrução para o Jarbas",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Este texto é inserido no início da mensagem ao compartilhar ou copiar. Deixe em branco se quiser enviar apenas a lista de notificações.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = instruction,
+                        onValueChange = viewModel::updateInstruction,
+                        label = { Text("Instrução (opcional)") },
+                        placeholder = { Text("Digite a instrução para o Jarbas...") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp),
+                        maxLines = 6
+                    )
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        if (instruction != DEFAULT_INSTRUCTION) {
+                            TextButton(
+                                onClick = { viewModel.updateInstruction(DEFAULT_INSTRUCTION) }
+                            ) {
+                                Text("Restaurar padrão")
+                            }
+                        }
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -158,6 +205,46 @@ fun SettingsScreen(
                 }
                 Button(onClick = viewModel::save) {
                     Text("Salvar alterações")
+                }
+            }
+
+            // Card: Prévia do compartilhamento manual
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        "🔍 Prévia do compartilhamento",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(Modifier.height(8.dp))
+
+                    val previewText = remember(instruction) {
+                        ShareMessageFormatter.format(
+                            items = listOf(
+                                ShareableNotification(
+                                    appName = "Nubank",
+                                    title = "Compra aprovada",
+                                    text = "Compra de R$ 42,90 em Padaria Central",
+                                    formattedTime = "12/12 14:30",
+                                    description = "café da tarde"
+                                )
+                            ),
+                            instruction = instruction,
+                            generatedAt = "12/12/2026 14:35"
+                        ).trimEnd()
+                    }
+
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = previewText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
                 }
             }
         }

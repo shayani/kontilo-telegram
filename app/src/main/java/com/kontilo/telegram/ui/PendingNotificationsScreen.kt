@@ -1,5 +1,9 @@
 package com.kontilo.telegram.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,11 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kontilo.telegram.viewmodel.PendingNotificationsViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,8 +31,12 @@ fun PendingNotificationsScreen(
     val items by viewModel.items.collectAsStateWithLifecycle()
     val pending by viewModel.pending.collectAsStateWithLifecycle()
     val isEmpty by viewModel.isEmpty.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("Notificações Pendentes") },
@@ -59,29 +69,71 @@ fun PendingNotificationsScreen(
             }
         } else {
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Button(
-                        onClick = { viewModel.sendNow() },
-                        modifier = Modifier.weight(1f),
-                        enabled = pending.isNotEmpty()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Enviar agora (${pending.size})")
+                        Button(
+                            onClick = { viewModel.sendNow() },
+                            modifier = Modifier.weight(1f),
+                            enabled = pending.isNotEmpty()
+                        ) {
+                            Text("Enviar agora (${pending.size})")
+                        }
+
+                        // Clear button
+                        OutlinedButton(
+                            onClick = { viewModel.clearAll() },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Text("🗑️ Limpar")
+                        }
                     }
 
-                    // Clear button
-                    OutlinedButton(
-                        onClick = { viewModel.clearAll() },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("🗑️ Limpar")
+                        FilledTonalButton(
+                            onClick = {
+                                val intent = viewModel.createShareIntent()
+                                context.startActivity(
+                                    Intent.createChooser(intent, "Compartilhar notificações")
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("📤 Compartilhar (${items.size})")
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                val text = viewModel.buildShareText()
+                                if (text.isNotEmpty()) {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    clipboard.setPrimaryClip(
+                                        ClipData.newPlainText("Notificações coletadas", text)
+                                    )
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            "Mensagem copiada (${items.size})"
+                                        )
+                                    }
+                                }
+                            }
+                        ) {
+                            Text("📋 Copiar")
+                        }
                     }
                 }
 

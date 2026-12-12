@@ -168,8 +168,8 @@ fun MainScreen(
                         "2. Selecione os apps que deseja monitorar\n" +
                         "3. Notificações são coletadas automaticamente e enviadas ao Hermes\n" +
                         "4. Em \"Notificações Coletadas\", revise o que não chegou e descarte o resto\n" +
-                        "5. Toque em \"📤 Enviar\" e escolha Telegram\n" +
-                        "6. Envie para o Jarbas (chat @shay_hermes_bot)\n" +
+                        "5. Se preferir enviar manualmente, use \"📤 Compartilhar\" ou \"📋 Copiar\"\n" +
+                        "6. Cole no Telegram (Jarbas) ou compartilhe em qualquer app\n" +
                         "7. Ele registra os gastos no Kontilo e confirma",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

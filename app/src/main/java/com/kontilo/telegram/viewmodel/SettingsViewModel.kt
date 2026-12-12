@@ -7,6 +7,7 @@ import com.kontilo.telegram.data.db.AppDatabase
 import com.kontilo.telegram.data.db.entity.AppConfig
 import com.kontilo.telegram.security.KeystoreTokenStorage
 import com.kontilo.telegram.security.TokenStorage
+import com.kontilo.telegram.service.ShareMessageFormatter
 import com.kontilo.telegram.service.WebhookResult
 import com.kontilo.telegram.service.WebhookSender
 import com.kontilo.telegram.worker.WebhookNotificationWorker
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 const val DEFAULT_WEBHOOK_URL = WebhookNotificationWorker.DEFAULT_WEBHOOK_URL
+const val DEFAULT_INSTRUCTION = ShareMessageFormatter.DEFAULT_INSTRUCTION
 
 class SettingsViewModel(
     application: Application
@@ -23,6 +25,9 @@ class SettingsViewModel(
     private val tokenStorage: TokenStorage = KeystoreTokenStorage(application)
     private val db = AppDatabase.getInstance(application)
     private val configDao = db.appConfigDao()
+
+    private val _instruction = MutableStateFlow(DEFAULT_INSTRUCTION)
+    val instruction: StateFlow<String> = _instruction.asStateFlow()
 
     private val _webhookUrl = MutableStateFlow(DEFAULT_WEBHOOK_URL)
     val webhookUrl: StateFlow<String> = _webhookUrl.asStateFlow()
@@ -45,10 +50,17 @@ class SettingsViewModel(
 
     private fun load() {
         viewModelScope.launch {
+            val storedInstruction = configDao.getValue(ShareMessageFormatter.SHARE_INSTRUCTION_KEY)
+            _instruction.value = storedInstruction ?: DEFAULT_INSTRUCTION
             val storedUrl = configDao.getValue(WebhookNotificationWorker.WEBHOOK_URL_KEY)
             _webhookUrl.value = if (!storedUrl.isNullOrBlank()) storedUrl else DEFAULT_WEBHOOK_URL
             _isSecretConfigured.value = tokenStorage.isWebhookSecretConfigured()
         }
+    }
+
+    fun updateInstruction(text: String) {
+        _instruction.value = text
+        _saved.value = false
     }
 
     fun updateWebhookUrl(text: String) {
@@ -103,6 +115,10 @@ class SettingsViewModel(
 
     fun save() {
         viewModelScope.launch {
+            configDao.setValue(
+                AppConfig(ShareMessageFormatter.SHARE_INSTRUCTION_KEY, _instruction.value.trim())
+            )
+
             val urlToSave = _webhookUrl.value.trim().ifEmpty { DEFAULT_WEBHOOK_URL }
             configDao.setValue(AppConfig(WebhookNotificationWorker.WEBHOOK_URL_KEY, urlToSave))
 
